@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Cache-Control" content="no-cache">
 <title>규제업무 기록장</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--sub:#5b6474;--line:#dde1e7;--acc:#1f5fbf;--acc2:#e8f0fc;--warn:#c0392b;--ok:#1e8449;--mid:#b9770e}
@@ -23,7 +24,7 @@ button.b{font:inherit;border:1px solid var(--line);background:var(--card);color:
 button.p{background:var(--acc);border-color:var(--acc);color:#fff}
 button.d{color:var(--warn)}
 button:disabled{opacity:.45;cursor:not-allowed}
-label.b{display:inline-block;font-size:14px;color:var(--ink);margin:0;cursor:pointer}
+label.b{display:inline-block;font:inherit;color:var(--ink);margin:0;cursor:pointer;border:1px solid var(--line);background:var(--card);padding:6px 12px;border-radius:6px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
@@ -51,7 +52,8 @@ dialog::backdrop{background:#0006}
 .tl{border-left:2px solid var(--line);margin-left:8px;padding-left:14px}
 .tli{position:relative;margin-bottom:12px}
 .tli:before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
-.tli.d:before{background:var(--ok)}.tli.t:before{background:var(--mid)}
+.tli.d:before{background:var(--ok)}.tli.t:before{background:var(--mid)}.tli.c:before{background:#8e44ad}.tli.a:before{background:var(--warn)}
+.tl-m{color:var(--acc)}.tl-c{color:#8e44ad}.tl-d{color:var(--ok)}.tl-t{color:var(--mid)}.tl-a{color:var(--warn)}
 pre.doc{white-space:pre-wrap;font:13px/1.7 "Malgun Gothic",serif;background:var(--card);border:1px solid var(--line);padding:16px;border-radius:6px}
 .msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;display:none;z-index:99}
 @media (max-width:640px){.subrow{grid-template-columns:1fr 1fr}.subrow .x{justify-self:end}}
@@ -81,7 +83,7 @@ pre.doc{white-space:pre-wrap;font:13px/1.7 "Malgun Gothic",serif;background:var(
 <script>
 "use strict";
 /* ===== 저장소 ===== */
-const KEY="reglog.v1";
+const KEY="reglog.v1",APP_VER="2026.12.04-4";
 const SRC=["NRC","IAEA","KINS","NSSC(원안위)","WENRA","OECD/NEA","한수원","기타"];
 let DB={meetings:[],decisions:[],trends:[],meta:{seq:{}}};
 function load(){try{const s=localStorage.getItem(KEY);if(s)DB=Object.assign(DB,JSON.parse(s));}catch(e){toast("로컬 저장소를 읽을 수 없습니다. JSON 가져오기를 사용하세요.")}DB.meta=DB.meta||{seq:{}};DB.meta.seq=DB.meta.seq||{}}
@@ -169,7 +171,7 @@ function vTrends(f){
   const srcCnt=SRC.map(s=>[s,L.filter(x=>x.source===s).length]).filter(a=>a[1]).map(a=>`${a[0]} ${a[1]}`).join(" · ");
   return bar(`규제동향 ${L.length}건 <span class="meta">${srcCnt}</span>`,addMenu("trends","editTrend"),f)+(L.length?L.map(x=>`<div class="card"><div class="row" style="justify-content:space-between"><h3><a href="#" onclick="editTrend('${x.id}');return false">${esc(x.title)}</a></h3><span class="pill ${relCls[x.relevance]||""}">관련성 ${esc(x.relevance||"-")}</span></div>
   <div class="meta">${esc(x.source)} ${esc(x.docNo||"")} · ${esc(x.date||"일자 미확인")}${x.url?` · <a href="${esc(x.url)}" target="_blank" rel="noopener">원문</a>`:""}${x.reviewed?" · 검토완료":""}</div>
-  <div>${esc(x.summary||"")}</div>${x.followup?`<div class="meta">후속: ${esc(x.followup)}</div>`:""}<div>${tagHtml(x.tags)}</div></div>`).join(""):`<div class="empty">규제동향이 없습니다. Claude가 준 JSON을 붙여넣거나 직접 추가하세요.</div>`);
+  <div>${esc(x.summary||"")}</div>${x.followup?`<div class="meta">후속: ${esc(x.followup)}</div>`:""}<div>${tagHtml(x.tags)}</div></div>`).join(""):`<div class="empty">규제동향이 없습니다. Claude가 만든 JSON을 붙여넣거나 파일로 추가하세요.</div>`);
 }
 function allActions(){return DB.meetings.flatMap(m=>(m.actions||[]).map((a,i)=>({...a,mid:m.id,mtitle:m.title,mdate:m.date,mkind:m.kind||"회의",i,tags:m.tags})))}
 function vActions(f){
@@ -179,12 +181,17 @@ function vActions(f){
   return bar(`조치사항 ${show.length}건 <span class="meta">(기한 경과 ${show.filter(a=>a.due&&a.due<t&&a.status!=="완료").length})</span>`,`<label class="row" style="margin:0"><input type="checkbox" style="width:auto" ${vActions.all?"checked":""} onchange="vActions.all=this.checked;render()"> 완료 포함</label>`,f)+(show.length?`<table><tr><th>조치내용</th><th style="width:100px">담당</th><th style="width:100px">기한</th><th style="width:110px">상태</th><th>출처 (회의·통화)</th></tr>`+show.map(a=>`<tr><td>${esc(a.text)}</td><td>${esc(a.owner)}</td><td class="${a.due&&a.due<t&&a.status!=="완료"?"over":""}">${esc(a.due||"-")}</td><td><select onchange="setAct('${a.mid}',${a.i},this.value)">${["미착수","진행","완료","미확인"].map(s=>`<option ${s===a.status?"selected":""}>${s}</option>`).join("")}</select></td><td><a href="#" onclick="viewMeeting('${a.mid}');return false">${esc(a.mtitle)}</a><div class="meta">${esc(a.mkind)} · ${esc(a.mdate)}</div></td></tr>`).join("")+"</table>":`<div class="empty">조치사항이 없습니다.</div>`);
 }
 function setAct(mid,i,v){fnd("meetings",mid).actions[i].status=v;save();render()}
+const TL_TYPES=[["m","회의"],["c","통화"],["d","결정"],["t","동향"],["a","조치 기한"]];
 function vTimeline(f){
-  const ev=[...DB.meetings.filter(hit).map(x=>({d:x.date,c:"",k:"회의",t:x.title,on:`viewMeeting('${x.id}')`})),
-    ...DB.decisions.filter(hit).map(x=>({d:x.date,c:"d",k:"결정 "+x.no,t:x.title,on:`viewDecision('${x.id}')`})),
-    ...DB.trends.filter(hit).map(x=>({d:x.date,c:"t",k:x.source,t:x.title,on:`editTrend('${x.id}')`}))].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||"")));
-  let cur="",h="";for(const e of ev){const mo=(e.d||"일자 미확인").slice(0,7);if(mo!==cur){h+=`<h4>${mo}</h4>`;cur=mo}h+=`<div class="tli ${e.c}"><span class="meta">${esc(e.d)} · ${esc(e.k)}</span><br><a href="#" onclick="${e.on};return false">${esc(e.t)}</a></div>`}
-  return bar("타임라인 <span class='meta'>● 회의 <span class='ok'>●</span> 결정 <span class='md'>●</span> 동향</span>","",f)+(ev.length?`<div class="tl">${h}</div>`:`<div class="empty">기록이 없습니다.</div>`);
+  const on=vTimeline.on||(vTimeline.on={m:1,c:1,d:1,t:1,a:1}),t0=today();
+  const ev=[...DB.meetings.filter(hit).map(x=>({d:x.date,c:isCall(x)?"c":"m",k:isCall(x)?`통화${x.dir?" "+x.dir:""}${x.attendees?" · "+x.attendees:""}`:(x.kind||"회의"),t:x.title,on:`viewMeeting('${x.id}')`})),
+    ...DB.decisions.filter(hit).map(x=>({d:x.date,c:"d",k:"결정 "+x.no+" · "+x.status,t:x.title,on:`viewDecision('${x.id}')`})),
+    ...DB.trends.filter(hit).map(x=>({d:x.date,c:"t",k:"동향 · "+x.source+(x.docNo?" "+x.docNo:""),t:x.title,on:`editTrend('${x.id}')`})),
+    ...DB.meetings.filter(hit).flatMap(m=>(m.actions||[]).filter(a=>a.due).map(a=>({d:a.due,c:"a",k:`조치 기한 · ${a.owner||"담당 미정"} · ${a.status}`+(a.status!=="완료"&&a.due<t0?" · 기한경과":""),t:a.text,on:`viewMeeting('${m.id}')`,over:a.status!=="완료"&&a.due<t0})))]
+    .filter(e=>on[e.c]).sort((a,b)=>String(b.d||"").localeCompare(String(a.d||"")));
+  const chips=TL_TYPES.map(([c,n])=>`<label class="tag tl-${c}" style="cursor:pointer;${on[c]?"":"opacity:.4"}"><input type="checkbox" hidden ${on[c]?"checked":""} onchange="vTimeline.on['${c}']=this.checked?1:0;render()">● ${n}</label>`).join("");
+  let cur="",h="";for(const e of ev){const mo=(e.d||"일자 미확인").slice(0,7);if(mo!==cur){h+=`<h4>${mo}</h4>`;cur=mo}h+=`<div class="tli ${e.c}"><span class="meta ${e.over?"over":""}">${esc(e.d)} · ${esc(e.k)}</span><br><a href="#" onclick="${e.on};return false">${esc(e.t)}</a></div>`}
+  return bar(`타임라인 ${ev.length}건`,"",f)+`<div class="row" style="margin-bottom:10px">${chips}</div>`+(ev.length?`<div class="tl">${h}</div>`:`<div class="empty">표시할 기록이 없습니다.</div>`);
 }
 function vThemes(f){
   const t0=today();
@@ -193,7 +200,7 @@ function vThemes(f){
     const last=[...m,...d,...r].map(x=>x.date||"").sort().pop()||"";
     const recent=[...m.map(x=>({...x,k:x.kind||"회의",on:`viewMeeting('${x.id}')`})),...d.map(x=>({...x,k:"결정",on:`viewDecision('${x.id}')`})),...r.map(x=>({...x,k:x.source,on:`editTrend('${x.id}')`}))].filter(hit_noTheme).sort(byDate).slice(0,4);
     return{t,m,d,r,acts,over:acts.filter(a=>a.due&&a.due<t0).length,last,recent}}).filter(x=>x.recent.length||(!Q&&!TAG)).sort((a,b)=>b.last.localeCompare(a.last));
-  return bar(`테마 ${L.length}개`,`<button class="b" onclick="jsonAdd('auto')">JSON으로 추가</button><button class="b" onclick="renameTheme()">테마 이름 변경·병합</button>`,f)+(L.length?L.map(x=>`<div class="card"><div class="row" style="justify-content:space-between"><h3><a href="#" onclick="THEME=${esc(JSON.stringify(x.t))};VIEW='timeline';render();return false">${esc(x.t)}</a></h3><span class="meta">최근 ${esc(x.last||"-")}</span></div>
+  return bar(`테마 ${L.length}개`,`<button class="b" onclick="jsonAdd('auto')">JSON 붙여넣기</button><label class="b">JSON 파일로 추가<input type="file" accept=".json,.txt,application/json,text/plain" hidden onchange="jsonAddFile('auto',this)"></label><button class="b" onclick="renameTheme()">테마 이름 변경·병합</button>`,f)+(L.length?L.map(x=>`<div class="card"><div class="row" style="justify-content:space-between"><h3><a href="#" onclick="THEME=${esc(JSON.stringify(x.t))};VIEW='timeline';render();return false">${esc(x.t)}</a></h3><span class="meta">최근 ${esc(x.last||"-")}</span></div>
   <div class="meta">회의 ${x.m.filter(y=>!isCall(y)).length} · 통화 ${x.m.filter(isCall).length} · 결정 ${x.d.length} · 동향 ${x.r.length} · 미결 조치 ${x.acts.length}${x.over?` <span class="over">(기한경과 ${x.over})</span>`:""}</div>
   ${x.recent.map(e=>`<div><span class="meta">${esc(e.date||"")} ${esc(e.k)}</span> <a href="#" onclick="${e.on};return false">${esc(e.title)}</a></div>`).join("")}
   <div class="row" style="margin-top:6px">${["meetings","calls","decisions","trends","actions"].map((v,i)=>`<button class="b" onclick="THEME=${esc(JSON.stringify(x.t))};VIEW='${v}';render()">${["회의록","통화","결정","동향","조치"][i]}</button>`).join("")}</div></div>`).join(""):`<div class="empty">아직 기록이 없습니다. 회의록·결정·동향에 「테마」를 입력하면 여기서 현안별로 묶어 보입니다.</div>`);
@@ -208,9 +215,9 @@ function vData(){
   const all=[...DB.meetings,...DB.decisions,...DB.trends].flatMap(x=>x.tags||[]);const cnt={};all.forEach(t=>cnt[t]=(cnt[t]||0)+1);
   return `<div class="card"><h3>백업·복원</h3><p class="meta">데이터는 이 브라우저의 로컬 저장소에만 있습니다. 브라우저 데이터 삭제 시 사라지므로 주기적으로 JSON 백업을 받아 두세요. 마지막 저장: ${esc(DB.meta.saved||"없음")}</p>
   <div class="row"><button class="b p" onclick="exportAll()">전체 JSON 내보내기</button><label class="b" style="margin:0;color:inherit">JSON 파일 가져오기<input type="file" accept=".json,.txt" hidden onchange="importFile(this)"></label><button class="b d" onclick="wipe()">전체 삭제</button></div></div>
-  <div class="card"><h3>현황</h3>회의록 ${DB.meetings.length} · 의사결정 ${DB.decisions.length} · 규제동향 ${DB.trends.length} · 조치사항 ${allActions().length}</div>
+  <div class="card"><h3>현황</h3><div class="meta">앱 버전 ${APP_VER}</div>회의록 ${DB.meetings.length} · 의사결정 ${DB.decisions.length} · 규제동향 ${DB.trends.length} · 조치사항 ${allActions().length}</div>
   <div class="card"><h3>태그</h3>${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<span class="tag" data-tag="${esc(t)}">#${esc(t)} ${n}</span>`).join("")||"<span class='meta'>없음</span>"}</div>
-  <div class="card"><h3>Claude로 JSON 만들기</h3><p class="meta">요청 문구를 복사해 Claude에 자료와 함께 주고, 받은 JSON을 각 탭의 「JSON으로 추가」에 붙여넣으세요. 「종류별 묶음」은 회의·통화·결정·동향을 한 번에 넣을 때 씁니다.</p>
+  <div class="card"><h3>Claude로 JSON 만들기</h3><p class="meta">요청 문구를 복사해 Claude에 자료와 함께 주고, 받은 JSON을 각 탭의 「JSON 붙여넣기」나 「JSON 파일로 추가」로 넣으세요. 「종류별 묶음」은 회의·통화·결정·동향을 한 번에 넣을 때 씁니다.</p>
   <div class="row">${[["auto","종류별 묶음"],["meetings","회의록"],["calls","통화"],["decisions","의사결정"],["trends","규제동향"]].map(([k,n])=>`<button class="b" onclick="copyText(promptFor('${k}'))">${n} 요청 문구 복사</button>`).join("")}</div>
   <div class="row" style="margin-top:8px"><button class="b p" onclick="jsonAdd('auto')">JSON으로 추가</button></div></div>`;
 }
@@ -355,7 +362,7 @@ let JA=null;
 function jsonAdd(k){
   JA={k,rows:[]};
   dlg(`JSON으로 추가 · ${k==="auto"?"자동 판별":KINDS[k]}`,`<details><summary class="meta">Claude에게 줄 요청 문구·형식 보기</summary><pre class="doc">${esc(promptFor(k))}</pre></details>
-  <div class="row" style="margin:6px 0"><button type="button" class="b" onclick="copyText(promptFor(JA.k))">요청 문구 복사</button><label class="b" style="margin:0;color:inherit">파일 선택<input type="file" accept=".json,.txt" hidden onchange="jaFile(this)"></label></div>
+  <div class="row" style="margin:6px 0"><button type="button" class="b" onclick="copyText(promptFor(JA.k))">요청 문구 복사</button><label class="b">파일 선택<input type="file" accept=".json,.txt,application/json,text/plain" hidden onchange="jaFile(this)"></label></div>
   <textarea id="ja_txt" style="min-height:200px" placeholder="Claude가 만든 JSON을 붙여넣으세요. 한 건(객체), 여러 건(배열), 종류별 묶음 모두 됩니다." oninput="jaPreview()"></textarea>
   <div id="ja_prev" class="meta" style="margin-top:8px">붙여넣으면 미리보기가 나옵니다.</div>`,
   `<button type="button" class="b" onclick="closeDlg()">취소</button><button type="button" class="b p" id="ja_go" disabled onclick="jaApply()">추가</button>`);
@@ -388,7 +395,8 @@ function jaApply(){
   const ks=[...new Set(JA.rows.filter(r=>!r.fatal).map(r=>r.k))];VIEW=ks.length===1?ks[0]:"themes";render();
   toast(`${a}건 추가, ${u}건 갱신`);
 }
-function addMenu(k,formFn){return `<button class="b" onclick="jsonAdd('${k}')">JSON으로 추가</button><button class="b p" onclick="${formFn}()">+ 직접 입력</button>`}
+function addMenu(k,formFn){return `<button class="b" onclick="jsonAdd('${k}')">JSON 붙여넣기</button><label class="b">JSON 파일로 추가<input type="file" accept=".json,.txt,application/json,text/plain" hidden onchange="jsonAddFile('${k}',this)"></label><button class="b p" onclick="${formFn}()">+ 직접 입력</button>`}
+function jsonAddFile(k,inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{inp.value="";jsonAdd(k);$("#ja_txt").value=r.result;jaPreview();toast(`${f.name} 읽음 · 미리보기 확인 후 「추가」`)};r.onerror=()=>toast("파일을 읽을 수 없습니다");r.readAsText(f,"utf-8")}
 
 /* ===== 대화상자 ===== */
 function dlg(title,body,foot){$("#dtitle").textContent=title;$("#dbody").innerHTML=body;$("#dfoot").innerHTML=foot;$("#dlg").showModal()}
