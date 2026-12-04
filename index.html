@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
+<meta name="app-build" content="__BUILD__">
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -43,6 +44,16 @@
   .reading .icon { box-shadow: inset 0 0 0 1px rgba(255,55,95,.35); }
   .workout .icon { box-shadow: inset 0 0 0 1px rgba(10,132,255,.35); }
   .budget .icon { box-shadow: inset 0 0 0 1px rgba(47,114,223,.35); }
+  .update { margin: -16px 0 24px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .update button {
+    font: inherit; font-size: 13px; font-weight: 700; color: #fff; cursor: pointer;
+    height: 34px; padding: 0 14px; border-radius: 999px;
+    background: #16181d; border: 1px solid #2c3038;
+  }
+  .update button:disabled { opacity: .55; }
+  .update.has-new button { background: #0a84ff; border-color: #0a84ff; }
+  .update-status { font-size: 12.5px; color: #9299a6; line-height: 1.45; }
+  .update.has-new .update-status { color: #8cc4ff; }
   footer { margin-top: 40px; font-size: 11px; color: #565b66; text-align: center; line-height: 1.6; }
 </style>
 </head>
@@ -50,6 +61,10 @@
 <div class="wrap">
   <h1>앱 모음</h1>
   <p class="sub">각 앱은 완전히 독립된 정적 웹앱입니다. 아이폰에서 열어 홈 화면에 추가하면 앱처럼 씁니다.</p>
+  <div class="update" id="update">
+    <button type="button" id="update-btn">업데이트 확인</button>
+    <span class="update-status" id="update-status" role="status" aria-live="polite"></span>
+  </div>
   <div class="list">
     <a class="card reading" href="reading/">
       <div class="icon"><img src="reading/assets/icons/icon-192.png" alt="" loading="lazy"></div>
@@ -102,5 +117,44 @@
   </div>
   <footer>기록은 이 브라우저 안에만 저장됩니다. 서버나 계정이 따로 없습니다.<br>앱들은 같은 사이트를 쓰므로 사파리에서 이 사이트의 데이터를 지우면 모든 로컬 기록이 함께 사라집니다.</footer>
 </div>
+<script>
+/* 앱 모음과 모든 앱의 새 버전을 받는다. 기록(localStorage·IndexedDB)과 캐시 저장소는 지우지 않는다. */
+(() => {
+  const box = document.getElementById('update'), btn = document.getElementById('update-btn'), out = document.getElementById('update-status');
+  const BUILD = document.querySelector('meta[name="app-build"]').content;
+  const say = (text, isNew) => { out.textContent = text; box.classList.toggle('has-new', !!isNew); if (isNew) btn.textContent = '지금 업데이트'; };
+  const regs = async () => { try { return 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistrations() : []; } catch { return []; } };
+  const settle = reg => new Promise(done => {
+    const w = reg.installing; if (!w) return done();
+    const timer = setTimeout(done, 15000);
+    w.addEventListener('statechange', () => { if (w.state === 'installed' || w.state === 'activated' || w.state === 'redundant') { clearTimeout(timer); done(); } });
+  });
+  async function latestBuild() {
+    try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); return r.ok ? (await r.json()).build : null; } catch { return null; }
+  }
+  async function check() {
+    const remote = await latestBuild();
+    const waiting = (await regs()).some(r => r.waiting);
+    if ((remote && BUILD !== '__' + 'BUILD__' && remote !== BUILD) || waiting) say('새 버전이 있어요. 기록은 그대로 둡니다.', true);
+  }
+  async function update() {
+    btn.disabled = true; say('새 버전을 받는 중이에요…');
+    const list = await regs();
+    await Promise.all(list.map(r => r.update().catch(() => {})));
+    await Promise.all(list.map(settle));
+    // 앱마다 대기 중인 새 버전을 켜는 메시지 이름이 다르다. 모르는 메시지는 각 앱이 무시한다.
+    for (const r of list) if (r.waiting) for (const type of ['ACTIVATE_UPDATE', 'SKIP_WAITING', 'ACTIVATE']) r.waiting.postMessage({ type });
+    await new Promise(r => setTimeout(r, 800));
+    try { await fetch('./', { cache: 'reload' }); } catch {}
+    location.replace('./?updated=' + Date.now());
+  }
+  btn.addEventListener('click', update);
+  if (/[?&]updated=/.test(location.search)) {
+    history.replaceState(null, '', location.pathname);
+    say('업데이트를 마쳤어요.' + (navigator.onLine === false ? ' (오프라인이라 일부는 다음에 받습니다)' : ''));
+  }
+  check();
+})();
+</script>
 </body>
 </html>
