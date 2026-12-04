@@ -7,8 +7,9 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <title>규제업무 기록장</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--sub:#5b6474;--line:#dde1e7;--acc:#1f5fbf;--acc2:#e8f0fc;--warn:#c0392b;--ok:#1e8449;--mid:#b9770e}
-@media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d2128;--ink:#e6e9ee;--sub:#9aa3b2;--line:#2e3440;--acc:#6ea2f5;--acc2:#22304a;--warn:#ff7b6b;--ok:#58d68d;--mid:#f5b041}}
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--sub:#5b6474;--line:#dde1e7;--acc:#1f5fbf;--acc2:#e8f0fc;--onacc:#fff;--link:#1f5fbf;--warn:#c0392b;--ok:#1a7340;--mid:#8f5a06;--call:#7d3c98}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d2128;--ink:#eef1f5;--sub:#aab3c2;--line:#3a4250;--acc:#8cb8ff;--acc2:#1f2b40;--onacc:#0b1220;--link:#9cc3ff;--warn:#ff8a7a;--ok:#58d68d;--mid:#f5b041;--call:#d2a8e6}}
+a,a:visited{color:var(--link)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
 header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -21,7 +22,7 @@ main{max-width:1100px;margin:0 auto;padding:16px}
 input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
 textarea{min-height:70px;resize:vertical}
 button.b{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
-button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.p{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
 button.d{color:var(--warn)}
 button:disabled{opacity:.45;cursor:not-allowed}
 label.b{display:inline-block;font:inherit;color:var(--ink);margin:0;cursor:pointer;border:1px solid var(--line);background:var(--card);padding:6px 12px;border-radius:6px}
@@ -52,11 +53,11 @@ dialog::backdrop{background:#0006}
 .tl{border-left:2px solid var(--line);margin-left:8px;padding-left:14px}
 .tli{position:relative;margin-bottom:12px}
 .tli:before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
-.tli.d:before{background:var(--ok)}.tli.t:before{background:var(--mid)}.tli.c:before{background:#8e44ad}.tli.a:before{background:var(--warn)}
-.tl-m{color:var(--acc)}.tl-c{color:#8e44ad}.tl-d{color:var(--ok)}.tl-t{color:var(--mid)}.tl-a{color:var(--warn)}
+.tli.d:before{background:var(--ok)}.tli.t:before{background:var(--mid)}.tli.c:before{background:var(--call)}.tli.a:before{background:var(--warn)}
+.tl-m{color:var(--acc)}.tl-c{color:var(--call)}.tl-d{color:var(--ok)}.tl-t{color:var(--mid)}.tl-a{color:var(--warn)}
 pre.doc{white-space:pre-wrap;font:13px/1.7 "Malgun Gothic",serif;background:var(--card);border:1px solid var(--line);padding:16px;border-radius:6px}
 .msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;display:none;z-index:99}
-@media (max-width:640px){.subrow{grid-template-columns:1fr 1fr}.subrow .x{justify-self:end}}
+@media (max-width:640px){.subrow{grid-template-columns:1fr 1fr}.subrow .x{justify-self:end}table{font-size:13px}th,td{padding:5px}td select{min-width:76px;padding:4px 2px}}
 @media print{header,.toolbar,.noprint{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid}}
 </style>
 <style id="home-link-style">/* 통합 목록(앱 모음)으로 가는 홈 버튼 */#home-link{position:absolute;z-index:30;top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(env(safe-area-inset-left,0px) + 12px);display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px 0 10px;border-radius:999px;font:600 13px/1 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.01em;text-decoration:none;color:inherit;background:rgba(128,128,128,.16);border:1px solid rgba(128,128,128,.3);-webkit-tap-highlight-color:transparent}#home-link::after{content:"";position:absolute;inset:-6px}#home-link svg{width:16px;height:16px;flex:none}#home-link:active{opacity:.6}#home-link:focus-visible{outline:2px solid currentColor;outline-offset:2px}@media print{#home-link{display:none}}#home-link{position:relative;top:auto;left:auto;flex:none}</style>
@@ -83,7 +84,7 @@ pre.doc{white-space:pre-wrap;font:13px/1.7 "Malgun Gothic",serif;background:var(
 <script>
 "use strict";
 /* ===== 저장소 ===== */
-const KEY="reglog.v1",APP_VER="2026.12.04-4";
+const KEY="reglog.v1",APP_VER="2026.12.05-1";
 const SRC=["NRC","IAEA","KINS","NSSC(원안위)","WENRA","OECD/NEA","한수원","기타"];
 let DB={meetings:[],decisions:[],trends:[],meta:{seq:{}}};
 function load(){try{const s=localStorage.getItem(KEY);if(s)DB=Object.assign(DB,JSON.parse(s));}catch(e){toast("로컬 저장소를 읽을 수 없습니다. JSON 가져오기를 사용하세요.")}DB.meta=DB.meta||{seq:{}};DB.meta.seq=DB.meta.seq||{}}
@@ -118,7 +119,7 @@ const stCls={확정:"ok",잠정:"md",재검토:"hi",완료:"ok",진행:"md",미�
 function render(){
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));
   const m=$("#main");
-  const filt=(THEME!==null?`<span class="tag" onclick="THEME=null;render()" style="background:var(--acc);color:#fff">테마: ${esc(THEME)} ✕</span>`:"")+(TAG?`<span class="tag" data-tag="${esc(TAG)}">#${esc(TAG)} ✕</span>`:"");
+  const filt=(THEME!==null?`<span class="tag" onclick="THEME=null;render()" style="background:var(--acc);color:var(--onacc)">테마: ${esc(THEME)} ✕</span>`:"")+(TAG?`<span class="tag" data-tag="${esc(TAG)}">#${esc(TAG)} ✕</span>`:"");
   m.innerHTML=({themes:vThemes,meetings:vMeetings,calls:vCalls,decisions:vDecisions,trends:vTrends,actions:vActions,timeline:vTimeline,data:vData})[VIEW](filt);
 }
 function vCalls(f){
