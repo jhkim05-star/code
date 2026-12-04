@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>규제업무 기록장</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--sub:#5b6474;--line:#dde1e7;--acc:#1f5fbf;--acc2:#e8f0fc;--warn:#c0392b;--ok:#1e8449;--mid:#b9770e}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d2128;--ink:#e6e9ee;--sub:#9aa3b2;--line:#2e3440;--acc:#6ea2f5;--acc2:#22304a;--warn:#ff7b6b;--ok:#58d68d;--mid:#f5b041}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;margin:0 8px 0 0}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{border:0;background:none;padding:6px 10px;border-radius:6px;color:var(--sub);cursor:pointer;font:inherit}
+nav button.on{background:var(--acc2);color:var(--acc);font-weight:600}
+#q{flex:1;min-width:160px;max-width:320px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+textarea{min-height:70px;resize:vertical}
+button.b{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.d{color:var(--warn)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+.card h3{margin:0 0 4px;font-size:15px}
+.meta{color:var(--sub);font-size:12px}
+.tag{display:inline-block;background:var(--acc2);color:var(--acc);border-radius:10px;padding:0 8px;font-size:12px;margin:2px 4px 0 0;cursor:pointer}
+.pill{display:inline-block;border-radius:4px;padding:0 6px;font-size:12px;border:1px solid currentColor}
+.hi{color:var(--warn)}.md{color:var(--mid)}.lo{color:var(--sub)}.ok{color:var(--ok)}
+.over{color:var(--warn);font-weight:600}
+label{display:block;font-size:12px;color:var(--sub);margin:8px 0 2px}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--acc2);font-weight:600;font-size:13px}
+.toolbar{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.empty{color:var(--sub);text-align:center;padding:40px 0}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:min(860px,96vw);max-height:92vh;padding:0}
+dialog::backdrop{background:#0006}
+.dh{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.db{padding:4px 16px 12px;overflow:auto;max-height:72vh}
+.df{padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.sub{border:1px dashed var(--line);border-radius:6px;padding:8px;margin-top:4px}
+.subrow{display:grid;grid-template-columns:1fr 110px 130px 90px 28px;gap:6px;margin-bottom:6px}
+.subrow2{display:grid;grid-template-columns:1fr 28px;gap:6px;margin-bottom:6px}
+.x{border:0;background:none;color:var(--warn);cursor:pointer;font-size:16px}
+.tl{border-left:2px solid var(--line);margin-left:8px;padding-left:14px}
+.tli{position:relative;margin-bottom:12px}
+.tli:before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.tli.d:before{background:var(--ok)}.tli.t:before{background:var(--mid)}
+pre.doc{white-space:pre-wrap;font:13px/1.7 "Malgun Gothic",serif;background:var(--card);border:1px solid var(--line);padding:16px;border-radius:6px}
+.msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;display:none;z-index:99}
+@media (max-width:640px){.subrow{grid-template-columns:1fr 1fr}.subrow .x{justify-self:end}}
+@media print{header,.toolbar,.noprint{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <h1>규제업무 기록장</h1>
+  <nav id="nav">
+    <button data-v="themes">테마</button>
+    <button data-v="meetings">회의록</button>
+    <button data-v="decisions">의사결정</button>
+    <button data-v="trends">규제동향</button>
+    <button data-v="actions">조치사항</button>
+    <button data-v="timeline">타임라인</button>
+    <button data-v="data">데이터</button>
+  </nav>
+  <input id="q" placeholder="전체 검색 (제목·내용·태그)">
+</header>
+<main id="main"></main>
+<dialog id="dlg"><form id="dform" onsubmit="return false"><div class="dh"><b id="dtitle"></b><button class="x" type="button" onclick="closeDlg()">✕</button></div><div class="db" id="dbody"></div><div class="df" id="dfoot"></div></form></dialog>
+<div class="msg" id="msg"></div>
+<script>
+"use strict";
+/* ===== 저장소 ===== */
+const KEY="reglog.v1";
+const SRC=["NRC","IAEA","KINS","NSSC(원안위)","WENRA","OECD/NEA","한수원","기타"];
+let DB={meetings:[],decisions:[],trends:[],meta:{seq:{}}};
+function load(){try{const s=localStorage.getItem(KEY);if(s)DB=Object.assign(DB,JSON.parse(s));}catch(e){toast("로컬 저장소를 읽을 수 없습니다. JSON 가져오기를 사용하세요.")}DB.meta=DB.meta||{seq:{}};DB.meta.seq=DB.meta.seq||{}}
+function save(){DB.meta.saved=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast("저장 실패: 용량 또는 권한 문제. JSON 백업을 받아두세요.")}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+function nextNo(prefix){const y=new Date().getFullYear(),k=prefix+y;DB.meta.seq[k]=(DB.meta.seq[k]||0)+1;return `${prefix}-${y}-${String(DB.meta.seq[k]).padStart(3,"0")}`}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const lines=s=>String(s||"").split("\n").map(l=>l.trim()).filter(Boolean);
+const tags=s=>String(s||"").split(/[,#\s]+/).map(t=>t.trim()).filter(Boolean);
+const $=s=>document.querySelector(s);
+function toast(t){const m=$("#msg");m.textContent=t;m.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display="none",2600)}
+function byDate(a,b){return String(b.date||"").localeCompare(String(a.date||""))}
+function fnd(kind,id){return DB[kind].find(x=>x.id===id)}
+
+/* ===== 상태 ===== */
+let VIEW="themes",Q="",TAG="",THEME=null;
+const NOTHEME="(미분류)";
+const th=o=>(o.theme||"").trim()||NOTHEME;
+function themes(){return[...new Set([...DB.meetings,...DB.decisions,...DB.trends].map(th))].sort((a,b)=>a===NOTHEME?1:b===NOTHEME?-1:a.localeCompare(b,"ko"))}
+function themeList(){return `<datalist id="themeList">${themes().filter(t=>t!==NOTHEME).map(t=>`<option value="${esc(t)}">`).join("")}</datalist>`}
+function TH(id,val){return `<label for="${id}">테마 (현안·주제, 예: ○○ 설비 교체 현안)</label><input id="${id}" list="themeList" value="${esc(val)}" placeholder="기존 테마 선택 또는 새로 입력">`+themeList()}
+$("#nav").onclick=e=>{const v=e.target.dataset.v;if(v){VIEW=v;TAG="";render()}};
+$("#q").oninput=e=>{Q=e.target.value.trim().toLowerCase();render()};
+function hit(o){const s=JSON.stringify(o).toLowerCase();return(!Q||s.includes(Q))&&(!TAG||(o.tags||[]).includes(TAG))&&(THEME===null||th(o)===THEME)}
+function tagHtml(a){return(a||[]).map(t=>`<span class="tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join("")}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-tag]");if(t){TAG=TAG===t.dataset.tag?"":t.dataset.tag;render()}});
+const relCls={상:"hi",중:"md",하:"lo"};
+const stCls={확정:"ok",잠정:"md",재검토:"hi",완료:"ok",진행:"md",미착수:"lo",미확인:"lo"};
+
+/* ===== 렌더 ===== */
+function render(){
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));
+  const m=$("#main");
+  const filt=(THEME!==null?`<span class="tag" onclick="THEME=null;render()" style="background:var(--acc);color:#fff">테마: ${esc(THEME)} ✕</span>`:"")+(TAG?`<span class="tag" data-tag="${esc(TAG)}">#${esc(TAG)} ✕</span>`:"");
+  m.innerHTML=({themes:vThemes,meetings:vMeetings,decisions:vDecisions,trends:vTrends,actions:vActions,timeline:vTimeline,data:vData})[VIEW](filt);
+}
+function bar(title,btn,filt){return `<div class="toolbar"><div class="row"><b>${title}</b>${filt}</div><div class="row">${btn}</div></div>`}
+
+function vMeetings(f){
+  const L=DB.meetings.filter(hit).sort(byDate);
+  return bar(`회의록 ${L.length}건`,`<button class="b" onclick="pasteTrends()">백업 붙여넣기</button><button class="b p" onclick="editMeeting()">+ 새 회의록</button>`,f)+(L.length?L.map(x=>{
+    const open=(x.actions||[]).filter(a=>a.status!=="완료").length;
+    return `<div class="card"><h3><a href="#" onclick="viewMeeting('${x.id}');return false">${esc(x.title)}</a></h3>
+    <div class="meta"><span class="pill">${esc(x.kind||"회의")}</span> ${esc(th(x))} · ${esc(x.date)} ${esc(x.time||"")} · ${esc(x.place||"")} · 참석 ${tags(x.attendees).length}명 · 결정 ${(x.decisions||[]).length} · 미결 조치 ${open}</div>
+    <div>${tagHtml(x.tags)}</div></div>`}).join(""):`<div class="empty">회의록이 없습니다. 클로바노트·다글로 결과를 붙여넣어 시작하세요.</div>`);
+}
+function vDecisions(f){
+  const L=DB.decisions.filter(hit).sort(byDate);
+  return bar(`의사결정 ${L.length}건`,`<button class="b p" onclick="editDecision()">+ 새 결정</button>`,f)+(L.length?`<table><tr><th style="width:110px">번호</th><th style="width:95px">일자</th><th>결정사항</th><th style="width:70px">상태</th></tr>`+L.map(x=>`<tr><td>${esc(x.no)}</td><td>${esc(x.date)}</td><td><a href="#" onclick="viewDecision('${x.id}');return false"><b>${esc(x.title)}</b></a><div class="meta">${esc((x.content||"").slice(0,120))}</div>${tagHtml(x.tags)}</td><td><span class="pill ${stCls[x.status]||""}">${esc(x.status)}</span></td></tr>`).join("")+"</table>":`<div class="empty">기록된 의사결정이 없습니다.</div>`);
+}
+function vTrends(f){
+  const L=DB.trends.filter(hit).sort(byDate);
+  const srcCnt=SRC.map(s=>[s,L.filter(x=>x.source===s).length]).filter(a=>a[1]).map(a=>`${a[0]} ${a[1]}`).join(" · ");
+  return bar(`규제동향 ${L.length}건 <span class="meta">${srcCnt}</span>`,`<button class="b" onclick="pasteTrends()">Claude 결과 붙여넣기</button><button class="b p" onclick="editTrend()">+ 새 동향</button>`,f)+(L.length?L.map(x=>`<div class="card"><div class="row" style="justify-content:space-between"><h3><a href="#" onclick="editTrend('${x.id}');return false">${esc(x.title)}</a></h3><span class="pill ${relCls[x.relevance]||""}">관련성 ${esc(x.relevance||"-")}</span></div>
+  <div class="meta">${esc(x.source)} ${esc(x.docNo||"")} · ${esc(x.date||"일자 미확인")}${x.url?` · <a href="${esc(x.url)}" target="_blank" rel="noopener">원문</a>`:""}${x.reviewed?" · 검토완료":""}</div>
+  <div>${esc(x.summary||"")}</div>${x.followup?`<div class="meta">후속: ${esc(x.followup)}</div>`:""}<div>${tagHtml(x.tags)}</div></div>`).join(""):`<div class="empty">규제동향이 없습니다. Claude가 준 JSON을 붙여넣거나 직접 추가하세요.</div>`);
+}
+function allActions(){return DB.meetings.flatMap(m=>(m.actions||[]).map((a,i)=>({...a,mid:m.id,mtitle:m.title,mdate:m.date,i,tags:m.tags})))}
+function vActions(f){
+  const t=today();let L=allActions().filter(hit);
+  const show=vActions.all?L:L.filter(a=>a.status!=="완료");
+  show.sort((a,b)=>String(a.due||"9").localeCompare(String(b.due||"9")));
+  return bar(`조치사항 ${show.length}건 <span class="meta">(기한 경과 ${show.filter(a=>a.due&&a.due<t&&a.status!=="완료").length})</span>`,`<label class="row" style="margin:0"><input type="checkbox" style="width:auto" ${vActions.all?"checked":""} onchange="vActions.all=this.checked;render()"> 완료 포함</label>`,f)+(show.length?`<table><tr><th>조치내용</th><th style="width:100px">담당</th><th style="width:100px">기한</th><th style="width:110px">상태</th><th>출처 회의</th></tr>`+show.map(a=>`<tr><td>${esc(a.text)}</td><td>${esc(a.owner)}</td><td class="${a.due&&a.due<t&&a.status!=="완료"?"over":""}">${esc(a.due||"-")}</td><td><select onchange="setAct('${a.mid}',${a.i},this.value)">${["미착수","진행","완료","미확인"].map(s=>`<option ${s===a.status?"selected":""}>${s}</option>`).join("")}</select></td><td><a href="#" onclick="viewMeeting('${a.mid}');return false">${esc(a.mtitle)}</a><div class="meta">${esc(a.mdate)}</div></td></tr>`).join("")+"</table>":`<div class="empty">조치사항이 없습니다.</div>`);
+}
+function setAct(mid,i,v){fnd("meetings",mid).actions[i].status=v;save();render()}
+function vTimeline(f){
+  const ev=[...DB.meetings.filter(hit).map(x=>({d:x.date,c:"",k:"회의",t:x.title,on:`viewMeeting('${x.id}')`})),
+    ...DB.decisions.filter(hit).map(x=>({d:x.date,c:"d",k:"결정 "+x.no,t:x.title,on:`viewDecision('${x.id}')`})),
+    ...DB.trends.filter(hit).map(x=>({d:x.date,c:"t",k:x.source,t:x.title,on:`editTrend('${x.id}')`}))].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||"")));
+  let cur="",h="";for(const e of ev){const mo=(e.d||"일자 미확인").slice(0,7);if(mo!==cur){h+=`<h4>${mo}</h4>`;cur=mo}h+=`<div class="tli ${e.c}"><span class="meta">${esc(e.d)} · ${esc(e.k)}</span><br><a href="#" onclick="${e.on};return false">${esc(e.t)}</a></div>`}
+  return bar("타임라인 <span class='meta'>● 회의 <span class='ok'>●</span> 결정 <span class='md'>●</span> 동향</span>","",f)+(ev.length?`<div class="tl">${h}</div>`:`<div class="empty">기록이 없습니다.</div>`);
+}
+function vThemes(f){
+  const t0=today();
+  const L=themes().map(t=>{const m=DB.meetings.filter(x=>th(x)===t),d=DB.decisions.filter(x=>th(x)===t),r=DB.trends.filter(x=>th(x)===t);
+    const acts=m.flatMap(x=>x.actions||[]).filter(a=>a.status!=="완료");
+    const last=[...m,...d,...r].map(x=>x.date||"").sort().pop()||"";
+    const recent=[...m.map(x=>({...x,k:x.kind||"회의",on:`viewMeeting('${x.id}')`})),...d.map(x=>({...x,k:"결정",on:`viewDecision('${x.id}')`})),...r.map(x=>({...x,k:x.source,on:`editTrend('${x.id}')`}))].filter(hit_noTheme).sort(byDate).slice(0,4);
+    return{t,m,d,r,acts,over:acts.filter(a=>a.due&&a.due<t0).length,last,recent}}).filter(x=>x.recent.length||(!Q&&!TAG)).sort((a,b)=>b.last.localeCompare(a.last));
+  return bar(`테마 ${L.length}개`,`<button class="b" onclick="pasteTrends()">JSON 붙여넣기</button><button class="b" onclick="renameTheme()">테마 이름 변경·병합</button>`,f)+(L.length?L.map(x=>`<div class="card"><div class="row" style="justify-content:space-between"><h3><a href="#" onclick="THEME=${esc(JSON.stringify(x.t))};VIEW='timeline';render();return false">${esc(x.t)}</a></h3><span class="meta">최근 ${esc(x.last||"-")}</span></div>
+  <div class="meta">회의·통화 ${x.m.length} · 결정 ${x.d.length} · 동향 ${x.r.length} · 미결 조치 ${x.acts.length}${x.over?` <span class="over">(기한경과 ${x.over})</span>`:""}</div>
+  ${x.recent.map(e=>`<div><span class="meta">${esc(e.date||"")} ${esc(e.k)}</span> <a href="#" onclick="${e.on};return false">${esc(e.title)}</a></div>`).join("")}
+  <div class="row" style="margin-top:6px">${["meetings","decisions","trends","actions"].map((v,i)=>`<button class="b" onclick="THEME=${esc(JSON.stringify(x.t))};VIEW='${v}';render()">${["회의록","결정","동향","조치"][i]}</button>`).join("")}</div></div>`).join(""):`<div class="empty">아직 기록이 없습니다. 회의록·결정·동향에 「테마」를 입력하면 여기서 현안별로 묶어 보입니다.</div>`);
+}
+function hit_noTheme(o){const s=JSON.stringify(o).toLowerCase();return(!Q||s.includes(Q))&&(!TAG||(o.tags||[]).includes(TAG))}
+function renameTheme(){
+  dlg("테마 이름 변경·병합",`<p class="meta">바꿀 테마를 고르고 새 이름을 입력하세요. 이미 있는 이름을 입력하면 두 테마가 합쳐집니다.</p>${S("rn_from","기존 테마",themes()[0],themes())}${TH("rn_to","")}`,
+  `<button type="button" class="b" onclick="closeDlg()">취소</button><button type="button" class="b p" onclick="doRename()">적용</button>`);
+}
+function doRename(){const a=fv("rn_from"),b=fv("rn_to");if(!b){toast("새 이름을 입력하세요");return}let n=0;for(const k of["meetings","decisions","trends"])for(const x of DB[k])if(th(x)===a){x.theme=b;n++}save();closeDlg();render();toast(`${n}건 변경`)}
+function vData(){
+  const all=[...DB.meetings,...DB.decisions,...DB.trends].flatMap(x=>x.tags||[]);const cnt={};all.forEach(t=>cnt[t]=(cnt[t]||0)+1);
+  return `<div class="card"><h3>백업·복원</h3><p class="meta">데이터는 이 브라우저의 로컬 저장소에만 있습니다. 브라우저 데이터 삭제 시 사라지므로 주기적으로 JSON 백업을 받아 두세요. 마지막 저장: ${esc(DB.meta.saved||"없음")}</p>
+  <div class="row"><button class="b p" onclick="exportAll()">전체 JSON 내보내기</button><label class="b" style="margin:0;color:inherit">JSON 파일 가져오기<input type="file" accept=".json,.txt" hidden onchange="importFile(this)"></label><button class="b d" onclick="wipe()">전체 삭제</button></div></div>
+  <div class="card"><h3>현황</h3>회의록 ${DB.meetings.length} · 의사결정 ${DB.decisions.length} · 규제동향 ${DB.trends.length} · 조치사항 ${allActions().length}</div>
+  <div class="card"><h3>태그</h3>${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<span class="tag" data-tag="${esc(t)}">#${esc(t)} ${n}</span>`).join("")||"<span class='meta'>없음</span>"}</div>
+  <div class="card"><h3>Claude에게 동향 정리를 맡길 때 쓰는 형식</h3><p class="meta">아래 문장을 Claude에 함께 주면, 결과를 「규제동향 → Claude 결과 붙여넣기」에 그대로 넣을 수 있습니다.</p><pre class="doc" id="tpl">${esc(TREND_PROMPT)}</pre><button class="b" onclick="navigator.clipboard.writeText(TREND_PROMPT).then(()=>toast('복사했습니다'))">복사</button></div>`;
+}
+const TREND_PROMPT=`결과를 아래 JSON 배열로만 주세요. 확인 안 된 값은 "미확인"으로 쓰고 추정하지 마세요.
+[
+  {
+    "source": "NRC | IAEA | KINS | NSSC(원안위) | WENRA | OECD/NEA | 한수원 | 기타",
+    "docNo": "문서번호 (예: RIS 2026-01, SSR-2/1 Rev.1)",
+    "title": "제목",
+    "date": "YYYY-MM-DD (발행일)",
+    "url": "원문 링크",
+    "summary": "핵심 요지 2~3문장",
+    "relevance": "상 | 중 | 하",
+    "followup": "국내 규제 관점 후속 검토사항",
+    "tags": ["주제어1", "주제어2"]
+  }
+]`;
+
+/* ===== 대화상자 ===== */
+function dlg(title,body,foot){$("#dtitle").textContent=title;$("#dbody").innerHTML=body;$("#dfoot").innerHTML=foot;$("#dlg").showModal()}
+const closeDlg=()=>$("#dlg").close();
+const fv=id=>{const e=document.getElementById(id);return e?e.value.trim():""};
+function F(id,lab,val,type="text",ph=""){return `<label for="${id}">${lab}</label>`+(type==="area"?`<textarea id="${id}" placeholder="${esc(ph)}">${esc(val)}</textarea>`:`<input id="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(ph)}">`)}
+function S(id,lab,val,opts){return `<label for="${id}">${lab}</label><select id="${id}">${opts.map(o=>`<option ${o===val?"selected":""}>${o}</option>`).join("")}</select>`}
+
+/* --- 회의록 --- */
+function editMeeting(id){
+  const x=id?fnd("meetings",id):{date:today(),actions:[],decisions:[],tags:[]};
+  dlg(id?"회의록 수정":"새 회의록",`<div class="grid">${F("m_title","회의명 *",x.title,"text","예: ○○ 교체 관련 사업자 면담")}${F("m_date","일자",x.date,"date")}${F("m_time","시간",x.time,"text","14:00~15:30")}${F("m_place","장소",x.place,"text","회의실 / 화상")}</div>
+  ${F("m_att","참석자 (쉼표 구분)",x.attendees,"text","홍길동(소속), 김철수(소속)")}
+  ${F("m_agenda","안건",x.agenda,"area","1. ...\n2. ...")}
+  ${F("m_disc","주요 논의내용",x.discussion,"area","")}
+  <label>결정사항</label><div class="sub" id="m_dec">${(x.decisions||[]).map(decRow).join("")}</div><button type="button" class="b" onclick="m_dec.insertAdjacentHTML('beforeend',decRow(''))">+ 결정사항</button>
+  <label>조치사항</label><div class="sub" id="m_act">${(x.actions||[]).map(actRow).join("")}</div><button type="button" class="b" onclick="m_act.insertAdjacentHTML('beforeend',actRow({}))">+ 조치사항</button>
+  <details ${(x.purpose||(x.openIssues||[]).length||(x.notes||[]).length)?"open":""}><summary class="meta" style="margin-top:8px">추가 항목 (목적·대안·사업자 보완요구·일정·미결 쟁점·비고, 줄바꿈 구분)</summary>
+  ${F("m_purpose","회의 목적",x.purpose,"area")}${F("m_alt","검토 대안",(x.alternatives||[]).join("\n"),"area","1-1안: ...")}${F("m_req","사업자 보완요구",(x.licenseeReq||[]).join("\n"),"area")}
+  ${F("m_sched","향후 일정",(x.schedule||[]).join("\n"),"area","2026-12-07: ...")}${F("m_open","미결 쟁점",(x.openIssues||[]).join("\n"),"area")}${F("m_notes","비고·유의사항",(x.notes||[]).join("\n"),"area")}${F("m_basis","작성 근거",x.basis,"text","녹취 00:00~01:30:00")}</details>
+  ${F("m_raw","녹취 원문 (클로바노트·다글로 결과 붙여넣기)",x.raw,"area","")}
+  <label class="b" style="display:inline-block;color:inherit">txt 파일 불러오기<input type="file" accept=".txt,.md" hidden onchange="readTxt(this,'m_raw')"></label>
+  ${TH("m_theme",x.theme)}<div class="grid">${S("m_kind","구분",x.kind||"회의",["회의","통화","면담","메모"])}${F("m_src","원본 위치 (링크)",x.srcUrl,"url","TickTick·Drive 링크")}</div>
+  ${F("m_tags","태그 (쉼표 구분)",(x.tags||[]).join(", "),"text","예: 1호기, 설계변경")}`,
+  `${id?`<button type="button" class="b d" onclick="delItem('meetings','${id}')">삭제</button>`:""}<button type="button" class="b" onclick="closeDlg()">취소</button><button type="button" class="b p" onclick="saveMeeting('${id||""}')">저장</button>`);
+}
+function decRow(t){return `<div class="subrow2"><input class="dec" value="${esc(t)}" placeholder="결정 내용"><button type="button" class="x" onclick="this.parentNode.remove()">✕</button></div>`}
+function actRow(a){return `<div class="subrow act"><input class="a_t" value="${esc(a.text)}" placeholder="조치 내용"><input class="a_o" value="${esc(a.owner)}" placeholder="담당"><input class="a_d" type="date" value="${esc(a.due)}"><select class="a_s">${["미착수","진행","완료","미확인"].map(s=>`<option ${s===a.status?"selected":""}>${s}</option>`).join("")}</select><button type="button" class="x" onclick="this.parentNode.remove()">✕</button></div>`}
+function readTxt(inp,target){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{document.getElementById(target).value=r.result};r.readAsText(f,"utf-8")}
+function saveMeeting(id){
+  const title=fv("m_title");if(!title){toast("회의명을 입력하세요");return}
+  const o={title,date:fv("m_date"),time:fv("m_time"),place:fv("m_place"),attendees:fv("m_att"),agenda:fv("m_agenda"),discussion:fv("m_disc"),raw:fv("m_raw"),theme:fv("m_theme"),kind:fv("m_kind"),srcUrl:fv("m_src"),purpose:fv("m_purpose"),alternatives:lines(fv("m_alt")),licenseeReq:lines(fv("m_req")),schedule:lines(fv("m_sched")),openIssues:lines(fv("m_open")),notes:lines(fv("m_notes")),basis:fv("m_basis"),tags:tags(fv("m_tags")),
+    decisions:[...document.querySelectorAll("#m_dec .dec")].map(e=>e.value.trim()).filter(Boolean),
+    actions:[...document.querySelectorAll("#m_act .act")].map(r=>({text:r.querySelector(".a_t").value.trim(),owner:r.querySelector(".a_o").value.trim(),due:r.querySelector(".a_d").value,status:r.querySelector(".a_s").value})).filter(a=>a.text),updated:new Date().toISOString()};
+  if(id)Object.assign(fnd("meetings",id),o);else{o.id=uid();DB.meetings.push(o);id=o.id}
+  save();closeDlg();VIEW="meetings";render();viewMeeting(id);
+}
+function meetingDoc(x){
+  const L=(h,a,f)=>a&&a.length?`□ ${h}\n${a.map(f).join("\n")}\n\n`:"";
+  const o=l=>/^[○\-·※]/.test(l)?" "+l:" ○ "+l;
+  let s=`${x.title}\n\n`;
+  s+=`□ 회의 개요\n ○ 구분 : ${x.kind||"회의"}${x.mtype?` / ${x.mtype}`:""}${x.theme?` (${x.theme})`:""}\n ○ 일시 : ${x.date||""} ${x.time||""}\n ○ 장소 : ${x.place||"미기재"}\n ○ 참석자 : ${tags(x.attendees).length?x.attendees:"미기재"}\n${x.basis?` ○ 작성 근거 : ${x.basis}\n`:""}\n`;
+  if(x.purpose)s+=`□ 회의 목적\n ○ ${x.purpose}\n\n`;
+  if(x.agenda)s+=`□ 안건\n${x.agenda.split("\n").map(l=>" "+l).join("\n")}\n\n`;
+  s+=L("주요 결과(결정사항)",x.decisions,(d,i)=>` ${i+1}. ${d}`);
+  s+=L("검토 대안",x.alternatives,o);
+  if(x.discussion)s+=L("주요 논의내용",lines(x.discussion),o);
+  s+=L("사업자 보완요구",x.licenseeReq,o);
+  s+=L("조치사항",x.actions,a=>` ○ ${a.text} (담당: ${a.owner||"미정"}, 기한: ${a.due||"미정"}, ${a.status||"미확인"})`);
+  s+=L("향후 일정",x.schedule,o);
+  s+=L("미결 쟁점",x.openIssues,o);
+  s+=L("비고",x.notes,l=>" ※ "+l.replace(/^※\s*/,""));
+  if(x.related&&x.related.length)s+=L("관련 자료",x.related,l=>" - "+l);
+  return s+(x.imported?"":`※ 본 회의록은 녹취 결과를 바탕으로 작성되었으며, 세부 내용은 참석자 확인이 필요함.`);
+}
+function viewMeeting(id){
+  const x=fnd("meetings",id);if(!x)return;
+  const linked=DB.decisions.filter(d=>(d.meetingIds||[]).includes(id));
+  dlg(x.title,`<pre class="doc">${esc(meetingDoc(x))}</pre>
+  ${linked.length?`<label>연결된 의사결정</label>${linked.map(d=>`<div><a href="#" onclick="viewDecision('${d.id}');return false">${esc(d.no)} ${esc(d.title)}</a></div>`).join("")}`:""}
+  ${(x.decisions||[]).length?`<label>결정사항을 의사결정 로그로 등록</label>${x.decisions.map((d,i)=>`<div class="row"><span style="flex:1">${esc(d)}</span><button type="button" class="b" onclick="promote('${id}',${i})">로그 등록</button></div>`).join("")}`:""}
+  ${x.raw?`<details><summary class="meta">녹취 원문 보기 (${x.raw.length.toLocaleString()}자)</summary><pre class="doc">${esc(x.raw)}</pre></details>`:""}${x.srcUrl?`<div class="meta">원본: <a href="${esc(x.srcUrl)}" target="_blank" rel="noopener">${esc(x.srcUrl)}</a></div>`:""}<div>${tagHtml(x.tags)}</div>`,
+  `<button type="button" class="b" onclick="copyText(meetingDoc(fnd('meetings','${id}')))">본문 복사</button><button type="button" class="b" onclick="printDoc('${id}')">인쇄/PDF</button><button type="button" class="b p" onclick="editMeeting('${id}')">수정</button>`);
+}
+function promote(mid,i){const m=fnd("meetings",mid);editDecision(null,{title:m.decisions[i].slice(0,60),content:m.decisions[i],date:m.date,meetingIds:[mid],theme:m.theme,tags:m.tags})}
+function copyText(t){navigator.clipboard.writeText(t).then(()=>toast("복사했습니다"),()=>toast("복사 실패"))}
+function printDoc(id){const w=window.open("","_blank");if(!w){toast("팝업이 차단되었습니다");return}w.document.write(`<meta charset="utf-8"><title>${esc(fnd("meetings",id).title)}</title><pre style="white-space:pre-wrap;font:12pt/1.8 'Malgun Gothic',serif;margin:2cm">${esc(meetingDoc(fnd("meetings",id)))}</pre>`);w.document.close();w.print()}
+
+/* --- 의사결정 --- */
+function editDecision(id,preset){
+  const x=id?fnd("decisions",id):Object.assign({date:today(),status:"확정",meetingIds:[],trendIds:[],tags:[]},preset||{});
+  const opt=(arr,sel,lab)=>arr.slice().sort(byDate).map(o=>`<option value="${o.id}" ${(sel||[]).includes(o.id)?"selected":""}>${esc(o.date)} ${esc(lab(o))}</option>`).join("");
+  dlg(id?`의사결정 수정 (${x.no})`:"새 의사결정",`${F("d_title","결정 제목 *",x.title)}
+  <div class="grid">${F("d_date","결정일",x.date,"date")}${S("d_status","상태",x.status,["확정","잠정","재검토"])}${F("d_by","결정 주체",x.by,"text","예: 원안위 제○회 회의 / 팀 내부")}</div>
+  ${F("d_content","결정 내용",x.content,"area")}
+  ${F("d_bg","배경·검토 경위",x.background,"area")}
+  ${F("d_basis","근거 (법령·고시·기준·문서, 줄바꿈 구분)",x.basis,"area","원자력안전법 제○조\n원안위 고시 제○호\nNRC RG 1.xxx")}
+  <div class="grid"><div><label>관련 회의 (Ctrl/⌘ 다중선택)</label><select id="d_m" multiple size="5">${opt(DB.meetings,x.meetingIds,o=>o.title)}</select></div>
+  <div><label>관련 규제동향</label><select id="d_t" multiple size="5">${opt(DB.trends,x.trendIds,o=>o.source+" "+o.title)}</select></div></div>
+  ${TH("d_theme",x.theme)}${F("d_tags","태그",(x.tags||[]).join(", "))}`,
+  `${id?`<button type="button" class="b d" onclick="delItem('decisions','${id}')">삭제</button>`:""}<button type="button" class="b" onclick="closeDlg()">취소</button><button type="button" class="b p" onclick="saveDecision('${id||""}')">저장</button>`);
+}
+function saveDecision(id){
+  const title=fv("d_title");if(!title){toast("제목을 입력하세요");return}
+  const sel=s=>[...document.querySelectorAll(s+" option:checked")].map(o=>o.value);
+  const o={title,date:fv("d_date"),status:fv("d_status"),by:fv("d_by"),content:fv("d_content"),background:fv("d_bg"),basis:fv("d_basis"),meetingIds:sel("#d_m"),trendIds:sel("#d_t"),theme:fv("d_theme"),tags:tags(fv("d_tags")),updated:new Date().toISOString()};
+  if(id)Object.assign(fnd("decisions",id),o);else{o.id=uid();o.no=nextNo("D");DB.decisions.push(o);id=o.id}
+  save();closeDlg();render();viewDecision(id);
+}
+function viewDecision(id){
+  const x=fnd("decisions",id);if(!x)return;
+  const ms=(x.meetingIds||[]).map(i=>fnd("meetings",i)).filter(Boolean),ts=(x.trendIds||[]).map(i=>fnd("trends",i)).filter(Boolean);
+  dlg(`${x.no} ${x.title}`,`<table><tr><th style="width:110px">결정일</th><td>${esc(x.date)}</td></tr><tr><th>상태</th><td><span class="pill ${stCls[x.status]||""}">${esc(x.status)}</span></td></tr><tr><th>결정 주체</th><td>${esc(x.by||"미기재")}</td></tr>
+  <tr><th>결정 내용</th><td style="white-space:pre-wrap">${esc(x.content)}</td></tr><tr><th>배경·경위</th><td style="white-space:pre-wrap">${esc(x.background)}</td></tr><tr><th>근거</th><td style="white-space:pre-wrap">${esc(x.basis)}</td></tr>
+  <tr><th>관련 회의</th><td>${ms.map(m=>`<a href="#" onclick="viewMeeting('${m.id}');return false">${esc(m.date)} ${esc(m.title)}</a>`).join("<br>")||"-"}</td></tr>
+  <tr><th>관련 동향</th><td>${ts.map(t=>`<a href="#" onclick="editTrend('${t.id}');return false">${esc(t.source)} ${esc(t.docNo||"")} ${esc(t.title)}</a>`).join("<br>")||"-"}</td></tr></table><div>${tagHtml(x.tags)}</div>`,
+  `<button type="button" class="b p" onclick="editDecision('${id}')">수정</button>`);
+}
+
+/* --- 규제동향 --- */
+function editTrend(id){
+  const x=id?fnd("trends",id):{source:"NRC",relevance:"중",tags:[]};
+  const used=DB.decisions.filter(d=>(d.trendIds||[]).includes(id));
+  dlg(id?"규제동향 수정":"새 규제동향",`${F("t_title","제목 *",x.title)}<div class="grid">${S("t_src","출처",x.source,SRC)}${F("t_no","문서번호",x.docNo,"text","RIS 2026-01")}${F("t_date","발행일",x.date,"date")}${S("t_rel","관련성",x.relevance,["상","중","하"])}</div>
+  ${F("t_url","원문 링크",x.url,"url")}${F("t_sum","요지",x.summary,"area")}${F("t_fu","후속 검토사항",x.followup,"area")}${TH("t_theme",x.theme)}${F("t_tags","태그",(x.tags||[]).join(", "))}
+  <label class="row"><input type="checkbox" id="t_rev" style="width:auto" ${x.reviewed?"checked":""}> 검토 완료</label>
+  ${used.length?`<label>이 동향을 근거로 한 결정</label>${used.map(d=>`<div><a href="#" onclick="viewDecision('${d.id}');return false">${esc(d.no)} ${esc(d.title)}</a></div>`).join("")}`:""}`,
+  `${id?`<button type="button" class="b d" onclick="delItem('trends','${id}')">삭제</button>`:""}<button type="button" class="b" onclick="closeDlg()">취소</button><button type="button" class="b p" onclick="saveTrend('${id||""}')">저장</button>`);
+}
+function saveTrend(id){
+  const title=fv("t_title");if(!title){toast("제목을 입력하세요");return}
+  const o={title,source:fv("t_src"),docNo:fv("t_no"),date:fv("t_date"),relevance:fv("t_rel"),url:fv("t_url"),summary:fv("t_sum"),followup:fv("t_fu"),theme:fv("t_theme"),tags:tags(fv("t_tags")),reviewed:$("#t_rev").checked,updated:new Date().toISOString()};
+  if(id)Object.assign(fnd("trends",id),o);else{o.id=uid();DB.trends.push(o)}
+  save();closeDlg();render();
+}
+function pasteTrends(){
+  dlg("JSON 붙여넣기",`<p class="meta">Claude가 준 JSON을 붙여넣으세요. 규제동향 배열, 회의록 백업(schema_version·meetings), 이 앱의 백업을 모두 받습니다. 동향은 같은 출처·문서번호·제목이 있으면 건너뜁니다.</p><textarea id="pt" style="min-height:260px" placeholder='[{"source":"NRC","title":"...","date":"2026-12-01"}]'></textarea>`,
+  `<button type="button" class="b" onclick="closeDlg()">취소</button><button type="button" class="b p" onclick="doPaste()">추가</button>`);
+}
+function parseLoose(txt){let s=txt.replace(/```(?:json)?/gi,"").trim();const a=s.search(/[\[{]/);const b=Math.max(s.lastIndexOf("]"),s.lastIndexOf("}"));if(a<0||b<a)throw new Error("JSON을 찾을 수 없음");return JSON.parse(s.slice(a,b+1))}
+function normTrend(t){const rel={high:"상",medium:"중",low:"하",H:"상",M:"중",L:"하"};return{id:uid(),source:SRC.includes(t.source)?t.source:(SRC.fnd(s=>String(t.source||"").toUpperCase().startsWith(s.slice(0,3)))||t.source||"기타"),docNo:t.docNo||t.doc_no||"",title:t.title||"(제목 미확인)",date:/^\d{4}-\d{2}-\d{2}$/.test(t.date||"")?t.date:"",url:t.url||"",summary:t.summary||"",relevance:rel[t.relevance]||t.relevance||"중",followup:t.followup||"",theme:t.theme||"",tags:Array.isArray(t.tags)?t.tags:tags(t.tags),reviewed:false,updated:new Date().toISOString()}}
+function addTrends(arr){const k=t=>(t.source+"|"+t.docNo+"|"+t.title).toLowerCase();const have=new Set(DB.trends.map(k));let n=0,skip=0;for(const r of arr){const t=normTrend(r);if(have.has(k(t))){skip++;continue}DB.trends.push(t);have.add(k(t));n++}save();return[n,skip]}
+function isMeetingBackup(d){return d&&!Array.isArray(d)&&Array.isArray(d.meetings)&&d.meetings.some(m=>m.key_results||m.purpose||(m.source&&m.source.drive_id))}
+function importMeetingBackup(d,theme){
+  const cav=d.caveats||[];let add=0,upd=0;
+  for(const m of d.meetings){
+    const src=m.source||{},id="imp-"+(src.drive_id||m.id||uid());
+    const o={id,imported:true,title:m.title||"(제목 미확인)",date:/^\d{4}-\d{2}-\d{2}$/.test(m.date||"")?m.date:"",time:"",kind:"회의",mtype:m.type||"",theme:theme||m.theme||"",
+      place:m.place||"미기재(원문)",attendees:m.attendees||"",purpose:m.purpose||"",agenda:"",
+      decisions:m.key_results||m.decisions||[],discussion:(m.discussions||[]).join("\n"),
+      alternatives:(m.alternatives||[]).map(a=>typeof a==="string"?a:`${a.id}: ${a.content}`),
+      licenseeReq:m.licensee_requests||[],schedule:(m.schedule||[]).map(x=>typeof x==="string"?x:`${x.date}: ${x.item}`),
+      openIssues:m.open_issues||[],notes:[...(m.notes?[].concat(m.notes):[]),...(m.report_corrections||[]).map(c=>"보고서 수정사항: "+c),...cav],
+      actions:(m.actions||[]).map(a=>({text:a.task||a.text||"",owner:a.owner||"",due:a.due||"",status:a.status||"미확인"})),
+      basis:src.basis||"",srcUrl:src.url||"",related:src.related||[],raw:"",tags:[m.type,"녹취기반"].filter(Boolean),updated:new Date().toISOString()};
+    const i=DB.meetings.findIndex(x=>x.id===id);
+    if(i>=0){const old=DB.meetings[i];o.actions=o.actions.map((a,k)=>old.actions&&old.actions[k]&&old.actions[k].text===a.text?{...a,status:old.actions[k].status,due:old.actions[k].due||a.due}:a);o.theme=old.theme||o.theme;DB.meetings[i]=o;upd++}else{DB.meetings.push(o);add++}
+  }
+  save();return[add,upd];
+}
+function askThemeAndImport(d){
+  const guess=(d.scope||"").match(/,\s*([^,]+?)\s*현안/)?.[1]||"";
+  dlg("회의록 백업 가져오기",`<p>회의록 ${d.meetings.length}건을 가져옵니다. ${esc(d.scope||"")}</p>${(d.caveats||[]).length?`<p class="meta">유의사항은 각 회의록 「비고」에 그대로 붙습니다: ${d.caveats.map(esc).join(" / ")}</p>`:""}${TH("imp_theme",guess?guess+" 현안":"")}<p class="meta">같은 원본(Drive ID)이 이미 있으면 새 내용으로 갱신하고, 조치사항 상태·기한·테마는 기존 값을 유지합니다.</p>`,
+  `<button type="button" class="b" onclick="closeDlg()">취소</button><button type="button" class="b p" id="imp_go">가져오기</button>`);
+  $("#imp_go").onclick=()=>{const[a,u]=importMeetingBackup(d,fv("imp_theme"));closeDlg();VIEW="themes";render();toast(`회의록 ${a}건 추가, ${u}건 갱신`)};
+}
+function importAny(d){
+  if(Array.isArray(d)){const[n,s]=addTrends(d);VIEW="trends";render();toast(`동향 ${n}건 추가, 중복 ${s}건 건너뜀`);return}
+  if(isMeetingBackup(d)){askThemeAndImport(d);return}
+  if(d.trends&&!d.meetings&&!d.decisions){const[n,s]=addTrends(d.trends);render();toast(`동향 ${n}건 추가, 중복 ${s}건`);return}
+  if(d.meetings||d.decisions){let n=0;for(const k of["meetings","decisions","trends"]){const ids=new Set(DB[k].map(x=>x.id));for(const x of d[k]||[])if(!ids.has(x.id)){DB[k].push(x);n++}}if(d.meta&&d.meta.seq)for(const[k,v]of Object.entries(d.meta.seq))DB.meta.seq[k]=Math.max(DB.meta.seq[k]||0,v);save();render();toast(`${n}건 병합`);return}
+  const[n,s]=addTrends(d.items||[d]);render();toast(`동향 ${n}건 추가`);
+}
+function doPaste(){let d;try{d=parseLoose(fv("pt"))}catch(e){toast("JSON 형식 오류: "+e.message);return}closeDlg();importAny(d)}
+
+/* --- 공통 --- */
+function delItem(kind,id){if(!confirm("삭제하시겠습니까? 되돌릴 수 없습니다."))return;DB[kind]=DB[kind].filter(x=>x.id!==id);save();closeDlg();render()}
+function exportAll(){const b=new Blob([JSON.stringify(DB,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`reglog_backup_${today().replace(/-/g,"")}.json`;a.click();URL.revokeObjectURL(a.href)}
+function importFile(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{inp.value="";let d;try{d=parseLoose(r.result)}catch(e){toast("가져오기 실패: "+e.message);return}importAny(d)};r.onerror=()=>toast("파일을 읽을 수 없습니다");r.readAsText(f,"utf-8")}
+function wipe(){if(confirm("모든 데이터를 삭제합니다. 먼저 JSON 백업을 받으셨습니까?")&&confirm("정말 삭제하시겠습니까?")){DB={meetings:[],decisions:[],trends:[],meta:{seq:{}}};save();render()}}
+document.addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#q").focus()}});
+load();render();
+</script>
+</body>
+</html>
