@@ -312,7 +312,7 @@ function pasteTrends(){
 function parseLoose(txt){let s=txt.replace(/```(?:json)?/gi,"").trim();const a=s.search(/[\[{]/);const b=Math.max(s.lastIndexOf("]"),s.lastIndexOf("}"));if(a<0||b<a)throw new Error("JSON을 찾을 수 없음");return JSON.parse(s.slice(a,b+1))}
 function normTrend(t){const rel={high:"상",medium:"중",low:"하",H:"상",M:"중",L:"하"};return{id:uid(),source:SRC.includes(t.source)?t.source:(SRC.fnd(s=>String(t.source||"").toUpperCase().startsWith(s.slice(0,3)))||t.source||"기타"),docNo:t.docNo||t.doc_no||"",title:t.title||"(제목 미확인)",date:/^\d{4}-\d{2}-\d{2}$/.test(t.date||"")?t.date:"",url:t.url||"",summary:t.summary||"",relevance:rel[t.relevance]||t.relevance||"중",followup:t.followup||"",theme:t.theme||"",tags:Array.isArray(t.tags)?t.tags:tags(t.tags),reviewed:false,updated:new Date().toISOString()}}
 function addTrends(arr){const k=t=>(t.source+"|"+t.docNo+"|"+t.title).toLowerCase();const have=new Set(DB.trends.map(k));let n=0,skip=0;for(const r of arr){const t=normTrend(r);if(have.has(k(t))){skip++;continue}DB.trends.push(t);have.add(k(t));n++}save();return[n,skip]}
-function isMeetingBackup(d){return d&&!Array.isArray(d)&&Array.isArray(d.meetings)&&d.meetings.some(m=>m.key_results||m.purpose||(m.source&&m.source.drive_id))}
+function isMeetingBackup(d){return d&&!Array.isArray(d)&&Array.isArray(d.meetings)&&(!!d.schema_version||d.meetings.some(m=>m.key_results||(m.source&&m.source.drive_id)))}
 function importMeetingBackup(d,theme){
   const cav=d.caveats||[];let add=0,upd=0;
   for(const m of d.meetings){
