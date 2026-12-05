@@ -84,7 +84,7 @@ pre.doc{white-space:pre-wrap;font:13px/1.7 "Malgun Gothic",serif;background:var(
 <script>
 "use strict";
 /* ===== 저장소 ===== */
-const KEY="reglog.v1",APP_VER="2026.12.05-1";
+const KEY="reglog.v1",APP_VER="2026.12.05-2";
 const SRC=["NRC","IAEA","KINS","NSSC(원안위)","WENRA","OECD/NEA","한수원","기타"];
 let DB={meetings:[],decisions:[],trends:[],meta:{seq:{}}};
 function load(){try{const s=localStorage.getItem(KEY);if(s)DB=Object.assign(DB,JSON.parse(s));}catch(e){toast("로컬 저장소를 읽을 수 없습니다. JSON 가져오기를 사용하세요.")}DB.meta=DB.meta||{seq:{}};DB.meta.seq=DB.meta.seq||{}}
@@ -231,7 +231,8 @@ const RULES=`규칙
 - 날짜는 YYYY-MM-DD, 시각은 HH:MM 형식으로 쓰세요.
 - 원문에서 확인되지 않은 값은 "미확인"으로 쓰거나 비워 두고, 추정해서 채우지 마세요.
 - 사실(원문 내용)과 해석·의견을 섞지 말고, 해석은 notes에 "해석:"으로 시작해 따로 적으세요.
-- 같은 건을 고쳐 보낼 때는 제목과 날짜를 바꾸지 마세요(같은 제목·날짜면 기존 기록을 갱신합니다).`;
+- 같은 건을 고쳐 보낼 때는 제목과 날짜를 바꾸지 마세요(같은 제목·날짜면 기존 기록에 병합합니다).
+- 고칠 항목만 넣어도 됩니다. JSON에 없는 항목은 기존 값이 유지되고, 기존 조치사항은 지워지지 않습니다.`;
 const SCHEMA={
 meetings:`[
   {
@@ -350,6 +351,49 @@ function findSame(k,o){
   if(k==="decisions"&&o.no){const x=DB.decisions.find(d=>d.no===o.no);if(x)return x}
   return DB[coll].find(y=>y.title===o.title&&(y.date||"")===(o.date||"")&&(coll!=="meetings"||(k==="calls")===isCall(y)));
 }
+/* ===== 갱신 = 병합 (JSON에 있는 항목만 바꿈) ===== */
+const isBlank=v=>v==null||(typeof v==="string"&&!v.trim())||(Array.isArray(v)&&!v.length);
+const actKey=s=>String(s||"").replace(/\s+/g," ").trim();
+const FL={time:"시각",place:"장소",attendees:"참석자·상대방",theme:"테마",purpose:"목적",agenda:"안건",discussion:"논의·요지",decisions:"결정·합의",schedule:"향후 일정",openIssues:"미결 쟁점",notes:"비고",alternatives:"대안",licenseeReq:"사업자 요청",tags:"태그",srcUrl:"원문 링크",dir:"구분",basis:"근거",status:"상태",by:"결정 주체",content:"결정 내용",background:"배경",meetingIds:"관련 회의",trendIds:"관련 동향",source:"출처",docNo:"문서번호",url:"링크",summary:"요지",relevance:"관련도",followup:"후속 검토"};
+const UNION=new Set(["tags","meetingIds","trendIds"]);
+function presentKeys(k,r){
+  const A=k==="trends"?{doc_no:"docNo"}:k==="decisions"?{relatedMeetings:"meetingIds",meetings:"meetingIds"}:{counterpart:"attendees",summary:"discussion",agreements:"decisions",followups:"actions",open_issues:"openIssues",url:"srcUrl"};
+  const skip=new Set(["id","no","updated","title","date","kind","imported","reviewed","actions"]);
+  return[...new Set(Object.keys(r||{}).filter(x=>!isBlank(r[x])).map(x=>A[x]||x))].filter(x=>!skip.has(x));
+}
+function mergeActs(oldActs,newActs,rawActs){
+  const list=(oldActs||[]).map(a=>({...a}));let add=0,upd=0;
+  const raw=(Array.isArray(rawActs)?rawActs:[]).map(a=>typeof a==="string"?{text:a}:a||{});
+  for(const a of raw){
+    const t=actKey(a.text||a.task);if(!t)continue;
+    const n=newActs.find(x=>actKey(x.text)===t),p=list.find(x=>actKey(x.text)===t);
+    if(!n)continue;
+    if(!p){list.push({...n});add++;continue}
+    let c=false;
+    if(n.owner&&n.owner!=="미확인"&&n.owner!==p.owner){p.owner=n.owner;c=true}
+    if(n.due&&n.due!==p.due){p.due=n.due;c=true}
+    if(["진행","완료"].includes(a.status)&&a.status!==p.status){p.status=a.status;c=true}
+    if(c)upd++;
+  }
+  return{list,add,upd,kept:(oldActs||[]).length};
+}
+function mergePlan(r){
+  const old=r.same,o=r.o,patch={},ch=[];
+  for(const key of presentKeys(r.k,r.raw)){
+    let v=o[key];const ov=old[key];
+    if(v===undefined||isBlank(v))continue;
+    if(v==="미확인"&&!isBlank(ov))continue;
+    if(UNION.has(key))v=[...new Set([...(ov||[]),...v])];
+    if(JSON.stringify(v)===JSON.stringify(ov))continue;
+    patch[key]=v;ch.push(FL[key]||key);
+  }
+  let acts=null;
+  if(r.k!=="trends"&&r.k!=="decisions"&&o.actions&&o.actions.length){
+    const m=mergeActs(old.actions,o.actions,r.raw.actions||r.raw.followups);
+    if(m.add||m.upd){acts=m;ch.push(`조치사항(추가 ${m.add}, 수정 ${m.upd})`)}
+  }
+  return{patch,ch,acts};
+}
 function splitInput(d,k){
   if(Array.isArray(d))return[[k==="auto"?guessKind(d[0]):k,d]];
   if(d&&typeof d==="object"&&(d.meetings||d.calls||d.decisions||d.trends)&&!d.title){
@@ -374,11 +418,11 @@ function jaPreview(){
   if(!t){box.textContent="붙여넣으면 미리보기가 나옵니다.";return}
   let d;try{d=parseLoose(t)}catch(e){box.innerHTML=`<span class="hi">JSON 형식 오류: ${esc(e.message)}</span>`;return}
   if(isMeetingBackup(d)||(d&&d.meta&&d.meetings)){JA.special=d;box.innerHTML=`${isMeetingBackup(d)?"회의록 백업 형식":"앱 전체 백업"}으로 인식했습니다. 「추가」를 누르면 기존 가져오기 방식으로 처리합니다.`;go.disabled=false;return}
-  for(const[k,arr]of splitInput(d,JA.k))for(const r of arr){const n=normItem(k,r);const same=n.fatal?null:findSame(k,n.o);JA.rows.push({k,...n,same})}
+  for(const[k,arr]of splitInput(d,JA.k))for(const r of arr){const n=normItem(k,r);const same=n.fatal?null:findSame(k,n.o);const row={k,...n,same,raw:r};if(same)row.plan=mergePlan(row);JA.rows.push(row)}
   const ok=JA.rows.filter(r=>!r.fatal);
   box.innerHTML=`<b>${JA.rows.length}건</b> · 신규 ${ok.filter(r=>!r.same).length} · 갱신 ${ok.filter(r=>r.same).length} · 오류 ${JA.rows.length-ok.length}`+
-   `<table style="margin-top:6px"><tr><th>처리</th><th>종류</th><th>일자</th><th>제목</th></tr>${JA.rows.map(r=>`<tr><td class="${r.fatal?"hi":r.same?"md":"ok"}">${r.fatal?"오류(제외)":r.same?"갱신":"신규"}</td><td>${KINDS[r.k]}</td><td>${esc(r.o?.date||"")}</td><td>${esc(r.o?.title||"")}${r.e.length?`<div class="meta">${r.e.map(esc).join(" / ")}</div>`:""}</td></tr>`).join("")}</table>`+
-   (ok.some(r=>r.same)?`<p class="meta">갱신은 같은 제목·날짜(또는 id) 기록을 새 내용으로 바꿉니다. 조치사항은 같은 내용이면 기존 상태·기한을 유지합니다.</p>`:"");
+   `<table style="margin-top:6px"><tr><th>처리</th><th>종류</th><th>일자</th><th>제목</th></tr>${JA.rows.map(r=>`<tr><td class="${r.fatal?"hi":r.same?"md":"ok"}">${r.fatal?"오류(제외)":r.same?"갱신":"신규"}</td><td>${KINDS[r.k]}</td><td>${esc(r.o?.date||"")}</td><td>${esc(r.o?.title||"")}${r.plan?`<div class="meta">${r.plan.ch.length?"바뀜: "+r.plan.ch.map(esc).join(", "):"바뀌는 내용 없음"} · 나머지 항목${(r.same.actions||[]).length?`, 기존 조치 ${r.same.actions.length}건`:""} 유지</div>`:""}${r.e.length?`<div class="meta">${r.e.map(esc).join(" / ")}</div>`:""}</td></tr>`).join("")}</table>`+
+   (ok.some(r=>r.same)?`<p class="meta">갱신은 같은 제목·날짜(또는 id) 기록에 병합합니다. JSON에 있는 항목만 바꾸고, 없거나 빈 항목은 기존 값을 유지합니다. 조치사항은 기존 항목을 지우지 않으며, 같은 조치는 담당·기한만 고치고 상태는 JSON에 진행·완료로 적힌 경우에만 바꿉니다. 지우기는 앱에서 직접 편집하세요.</p>`:"");
   go.disabled=!ok.length;
 }
 function jaApply(){
@@ -387,9 +431,8 @@ function jaApply(){
   for(const r of JA.rows.filter(r=>!r.fatal)){
     const coll=r.k==="calls"?"meetings":r.k,o=r.o;
     if(r.same){
-      if(coll==="meetings"&&r.same.actions)o.actions=o.actions.map(x=>{const p=r.same.actions.find(y=>y.text===x.text);return p?{...x,status:p.status,due:x.due||p.due}:x});
-      if(coll==="decisions")o.no=r.same.no;
-      const id=r.same.id;Object.assign(r.same,o,{id});ids.push(id);u++;
+      const p=mergePlan(r);Object.assign(r.same,p.patch);if(p.acts)r.same.actions=p.acts.list;
+      if(p.ch.length)r.same.updated=new Date().toISOString();ids.push(r.same.id);u++;
     }else{o.id=o.id||uid();if(coll==="decisions")o.no=o.no||nextNo("D");DB[coll].push(o);ids.push(o.id);a++}
   }
   save();closeDlg();
@@ -541,13 +584,16 @@ function importMeetingBackup(d,theme){
       actions:(m.actions||[]).map(a=>({text:a.task||a.text||"",owner:a.owner||"",due:a.due||"",status:a.status||"미확인"})),
       basis:src.basis||"",srcUrl:src.url||"",related:src.related||[],raw:"",tags:[m.type,"녹취기반"].filter(Boolean),updated:new Date().toISOString()};
     const i=DB.meetings.findIndex(x=>x.id===id);
-    if(i>=0){const old=DB.meetings[i];o.actions=o.actions.map((a,k)=>old.actions&&old.actions[k]&&old.actions[k].text===a.text?{...a,status:old.actions[k].status,due:old.actions[k].due||a.due}:a);o.theme=old.theme||o.theme;DB.meetings[i]=o;upd++}else{DB.meetings.push(o);add++}
+    if(i>=0){const old=DB.meetings[i];
+      for(const[k2,v]of Object.entries(o)){if(["actions","theme","tags","id"].includes(k2)||isBlank(v)||(k2==="place"&&v==="미기재(원문)"&&!isBlank(old.place)))continue;old[k2]=v}
+      const acts=(old.actions||[]).map(a=>({...a}));for(const a of o.actions){const p=acts.find(x=>actKey(x.text)===actKey(a.text));if(p){p.owner=p.owner||a.owner;p.due=p.due||a.due}else if(actKey(a.text))acts.push(a)}
+      old.actions=acts;old.theme=old.theme||o.theme;old.tags=[...new Set([...(old.tags||[]),...o.tags])];upd++}else{DB.meetings.push(o);add++}
   }
   save();return[add,upd];
 }
 function askThemeAndImport(d){
   const guess=(d.scope||"").match(/,\s*([^,]+?)\s*현안/)?.[1]||"";
-  dlg("회의록 백업 가져오기",`<p>회의록 ${d.meetings.length}건을 가져옵니다. ${esc(d.scope||"")}</p>${(d.caveats||[]).length?`<p class="meta">유의사항은 각 회의록 「비고」에 그대로 붙습니다: ${d.caveats.map(esc).join(" / ")}</p>`:""}${TH("imp_theme",guess?guess+" 현안":"")}<p class="meta">같은 원본(Drive ID)이 이미 있으면 새 내용으로 갱신하고, 조치사항 상태·기한·테마는 기존 값을 유지합니다.</p>`,
+  dlg("회의록 백업 가져오기",`<p>회의록 ${d.meetings.length}건을 가져옵니다. ${esc(d.scope||"")}</p>${(d.caveats||[]).length?`<p class="meta">유의사항은 각 회의록 「비고」에 그대로 붙습니다: ${d.caveats.map(esc).join(" / ")}</p>`:""}${TH("imp_theme",guess?guess+" 현안":"")}<p class="meta">같은 원본(Drive ID)이 이미 있으면 백업에 있는 항목만 바꾸고, 빈 항목·기존 조치사항(상태·기한)·테마는 유지합니다.</p>`,
   `<button type="button" class="b" onclick="closeDlg()">취소</button><button type="button" class="b p" id="imp_go">가져오기</button>`);
   $("#imp_go").onclick=()=>{const[a,u]=importMeetingBackup(d,fv("imp_theme"));closeDlg();VIEW="themes";render();toast(`회의록 ${a}건 추가, ${u}건 갱신`)};
 }
