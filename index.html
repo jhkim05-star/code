@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <meta name="app-build" content="__BUILD__">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -155,6 +157,10 @@
   }
   check();
 })();
+/* 안드로이드(Chrome·삼성 인터넷)에서 「설치」가 되도록 앱 모음 서비스워커를 등록한다. 기록은 건드리지 않는다. */
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => { navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {}); });
+}
 </script>
 </body>
 </html>
