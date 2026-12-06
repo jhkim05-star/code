@@ -55,7 +55,8 @@ jobs:
       - name: 배포 파일 모으기
         run: |
           mkdir -p _site
-          cp index.html _site/
+          cp index.html manifest.webmanifest sw.js _site/
+          cp -R icons _site/
           # 앱 모음 「업데이트」 버튼이 새 배포를 알아보도록 배포 번호를 넣습니다.
           BUILD="${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}"
           sed -i "s/content=\"__BUILD__\"/content=\"${BUILD}\"/" _site/index.html
