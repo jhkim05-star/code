@@ -105,5 +105,29 @@
       }page=data.nextPageToken||'';if(++loops>20)throw new Error('오늘 일정이 너무 많아요. 캘린더 범위를 줄여 주세요.');
     }while(page);return {candidates,warnings:[]};
   }
-  root.HaruImport={csvRows,parseCSV,parseICS,parseText,clockDate,icsDate,eventCandidate,loadGoogle,authorizeGoogle,fetchGoogleToday};
+  /** Morning brief JSON (app:"haru-brief", version 1). Additive only: returns candidates, never edits existing tasks. */
+  function parseBrief(input,date){
+    let raw=String(input||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
+    let data;try{data=JSON.parse(raw);}catch{throw new Error('브리핑 JSON을 읽지 못했어요. 중괄호 { } 전체를 복사했는지 확인해 주세요.');}
+    if(!data||data.app!=='haru-brief')throw new Error('하루 한 장 브리핑 JSON이 아니에요. "app": "haru-brief" 항목이 필요해요.');
+    if(data.version!==1)throw new Error(`지원하지 않는 브리핑 버전이에요 (${data.version}). 앱을 업데이트해 주세요.`);
+    const target=data.date==null?date:data.date;if(!D.validDate(target))throw new Error('브리핑의 date를 YYYY-MM-DD로 적어 주세요.');
+    if(!Array.isArray(data.items))throw new Error('브리핑에 items 목록이 필요해요.');if(data.items.length>200)throw new Error('브리핑 항목은 200개 이하로 넣어 주세요.');
+    const warnings=[],candidates=[],seen=new Set();
+    if(target!==date)warnings.push(`이 브리핑은 ${target} 날짜예요. 그 날짜 페이지에 넣어요.`);
+    data.items.forEach((it,i)=>{try{
+      if(!it||typeof it!=='object')throw new Error('형식 오류');
+      const title=String(it.title||'').trim();if(!title)throw new Error('제목 없음');
+      const type=it.type==='event'?'event':'task',allDay=!!it.allDay;let slot=null;
+      if(!allDay&&it.start){const a=D.minutes(it.start);if(a==null)throw new Error(`시작 시각 "${it.start}"은 HH:MM으로 적어 주세요.`);
+        const b=it.end==null||it.end===''?null:it.end==='24:00'?1440:D.minutes(it.end);if(it.end&&b==null)throw new Error(`종료 시각 "${it.end}" 오류`);
+        slot=D.span(a,b!=null&&b>a?b-a:30);if(b==null)warnings.push(`${title}: 종료 시각이 없어 30분으로 잡았어요.`);}
+      const key=`brief:${String(it.id||D.hash(`${type}|${title}|${it.start||''}`)).slice(0,300)}:${target}`;if(seen.has(key))return;seen.add(key);
+      candidates.push(D.task({id:D.id(),title:title.slice(0,500),done:it.done===true,note:typeof it.note==='string'?it.note.slice(0,10000):'',slot,allDay,fixed:type==='event',
+        source:{kind:'brief',key,title:title.slice(0,500),start:it.start?String(it.start).slice(0,100):'',end:it.end?String(it.end).slice(0,100):'',importedAt:new Date().toISOString()}}));
+    }catch(e){warnings.push(`${i+1}번째 항목: ${e.message}`);}});
+    return {candidates,warnings,date:target,headline:typeof data.headline==='string'?data.headline.slice(0,300):''};
+  }
+  const looksLikeBrief=s=>/^\s*(?:```(?:json)?\s*)?\{/i.test(String(s||''));
+  root.HaruImport={parseBrief,looksLikeBrief,csvRows,parseCSV,parseICS,parseText,clockDate,icsDate,eventCandidate,loadGoogle,authorizeGoogle,fetchGoogleToday};
 })(globalThis);
