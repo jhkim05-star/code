@@ -2,6 +2,7 @@
 import { DEFAULT_SETTINGS, emptyData } from './config.js';
 import { clone, uid, finite, LB_PER_KG } from './util.js';
 import { validateData, validateSettings, validateSession, validateWeeklyPlan, validateDraft, validateLegacyDataForRecovery, parseBackup } from './validation.js';
+import { emptyConditioning, validateConditioning } from './conditioning.js';
 import { SnapshotWriter } from './persistence.js';
 import { CONTROL_CHANNEL, RESET_MARKER_KEY, blankResetData, readResetMarker, snapshotMatchesReset } from './reset.js';
 export { DEFAULT_SETTINGS };
@@ -670,6 +671,22 @@ export function toggleAvoid(id) {
     setSetting('avoidExerciseIds', list);
     return list.includes(id);
 }
+export const conditioning = () => mem.conditioning || emptyConditioning();
+/** Validate the whole section before it replaces live state, then commit it in one snapshot. */
+function commitConditioning(mutate) {
+    ensureWritable();
+    const next = clone(conditioning());
+    mutate(next);
+    mem.conditioning = validateConditioning(next);
+    return persist();
+}
+function upsert(list, item) { const i = list.findIndex(x => x.id === item.id); i < 0 ? list.push(item) : list[i] = item; }
+export function saveCondWorkout(workout) { const value = { ...workout, id: workout.id || uid('wod') }; commitConditioning(c => upsert(c.workouts, value)); return value; }
+export function deleteCondWorkout(id) { commitConditioning(c => { c.workouts = c.workouts.filter(w => w.id !== id); }); }
+export function saveCondActive(active) { return commitConditioning(c => { c.active = active; }); }
+export function finishConditioning(record) { return commitConditioning(c => { upsert(c.records, record); c.active = null; }); }
+export function saveCondRecord(record) { commitConditioning(c => upsert(c.records, record)); }
+export function deleteCondRecord(id) { commitConditioning(c => { c.records = c.records.filter(r => r.id !== id); }); }
 export function bumpRotation(groupId = 'global', by = 1) { ensureWritable(); mem.meta.rotation[groupId] = (mem.meta.rotation[groupId] || 0) + by; persist(); }
 export function exportAll() {
     const data = clone(mem);
@@ -690,6 +707,8 @@ function importCandidate(data, mode) {
     merged.sessions = mergeById(merged.sessions, next.sessions);
     merged.customExercises = mergeById(merged.customExercises, next.customExercises);
     merged.plans = { ...next.plans, ...merged.plans };
+    const mine = merged.conditioning || emptyConditioning(), incoming = next.conditioning;
+    merged.conditioning = { workouts: mergeById(mine.workouts, incoming.workouts), records: mergeById(mine.records, incoming.records), active: mine.active };
     merged.meta.unitReviewRequired ||= !!next.meta.unitReviewRequired;
     return validateData(merged);
 }

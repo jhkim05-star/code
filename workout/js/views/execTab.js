@@ -6,6 +6,7 @@ import { warmupSets } from '../weights.js';
 import { pickExercise } from './exercisePicker.js';
 import { openDayEditor } from './dayEditor.js';
 import { GROUP_NAME, LOAD_LABELS, isAssistanceExercise } from '../exercises.js';
+import { conditioningCard, conditioningOn, conditioningRow } from './conditioning.js';
 import { freeDaySummary } from '../free-summary.js';
 import { weekStartOf, ymd, addDays, parseYmd, todayYmd, fmtWeekRange, DOW_KO, mmss, fmtWeight, fmtDuration, finite, readWeightInput, uid } from '../util.js';
 import { go } from '../app.js';
@@ -16,7 +17,7 @@ export function renderExec(root, [param]) { const weekStart = ymd(weekStartOf(pa
 function draw(root, weekStart) {
     const plan = getPlan(weekStart), pending = draft();
     const longTerm = plan && plan.source !== 'today';
-    mount(root, pageHead('운동실행', fmtWeekRange(weekStart), h('button.btn-sm.week-arrow', { 'aria-label': '지난주', onclick: () => go('/exec/' + ymd(addDays(parseYmd(weekStart), -7))) }, '‹'), h('button.btn-sm.week-arrow', { 'aria-label': '다음주', onclick: () => go('/exec/' + ymd(addDays(parseYmd(weekStart), 7))) }, '›')), pending ? h('.card', null, h('h3', null, '진행 중인 운동'), h('p.hint', null, pending.session.title), h('button.btn-block.btn-primary', { onclick: () => go('/run/' + (pending.session.plannedDate || pending.session.date)) }, '이어하기·기록 복구')) : null, longTerm ? planBody(root, weekStart, plan) : freeWeekBody(root, weekStart, plan));
+    mount(root, pageHead('운동실행', fmtWeekRange(weekStart), h('button.btn-sm.week-arrow', { 'aria-label': '지난주', onclick: () => go('/exec/' + ymd(addDays(parseYmd(weekStart), -7))) }, '‹'), h('button.btn-sm.week-arrow', { 'aria-label': '다음주', onclick: () => go('/exec/' + ymd(addDays(parseYmd(weekStart), 7))) }, '›')), pending ? h('.card', null, h('h3', null, '진행 중인 운동'), h('p.hint', null, pending.session.title), h('button.btn-block.btn-primary', { onclick: () => go('/run/' + (pending.session.plannedDate || pending.session.date)) }, '이어하기·기록 복구')) : null, conditioningCard(), longTerm ? planBody(root, weekStart, plan) : freeWeekBody(root, weekStart, plan));
 }
 function freeWeekBody(root, weekStart, savedPlan) {
     const start = parseYmd(weekStart), days = Array.from({ length: 7 }, (_, index) => {
@@ -36,7 +37,11 @@ function freeDayCard(day, report = freeDaySummary(day.date, sessions())) {
     const detail = report.records.length ? `${report.sets}본세트 · 총 ${fmtDuration(report.seconds)}` : '프로그램 없이 원하는 종목을 골라 운동해요.';
     return h('.day.free-day', { class: today ? 'today' : '' },
         h('div.day-head', null, h('.day-date', null, h('.d', null, d.getDate()), h('.w', null, DOW_KO[d.getDay()])), h('.day-title', null, h('.t', null, title), h('.m', null, detail)), report.records.length ? h('.day-badge.done', null, '기록됨') : today ? h('.day-badge', null, '오늘') : null),
-        today ? h('.day-actions', null, h('button.btn-block.btn-primary', { onclick: () => go(report.records.length ? '/plan/today/new' : '/plan/today') }, report.records.length ? '오늘 운동 추가 만들기' : '오늘 운동 만들기')) : report.records.length ? h('.day-actions', null, h('button.btn-block', { onclick: () => report.records.length === 1 ? go('/session/' + report.records[0].id) : go('/history') }, '기록 보기')) : null);
+        today ? h('.day-actions', null, h('button.btn-block.btn-primary', { onclick: () => go(report.records.length ? '/plan/today/new' : '/plan/today') }, report.records.length ? '오늘 운동 추가 만들기' : '오늘 운동 만들기')) : report.records.length ? h('.day-actions', null, h('button.btn-block', { onclick: () => report.records.length === 1 ? go('/session/' + report.records[0].id) : go('/history') }, '기록 보기')) : null, conditioningRows(day.date));
+}
+function conditioningRows(date) {
+    const records = conditioningOn(date);
+    return records.length ? h('.day-cond', null, ...records.map(conditioningRow)) : null;
 }
 function planBody(root, key, plan) {
     const report = analyzePlan(plan);
@@ -57,7 +62,7 @@ function dayCard(root, key, plan, day) {
     mount(body, h('ul.exlist', null, ...day.blocks.map((b, i) => h('li', null, h('button', { onclick: () => editBlock(root, key, plan, day, i) }, h('.idx', null, i + 1), h('.nm', null, b.name, h('small', null, GROUP_NAME[b.group]), h('.sr', null, setSummary(b))))))), h('.day-actions', null, h('button.btn-block', { onclick: () => editWholeDay(root, key, plan, day, isToday) }, isToday ? '오늘 계획 편집' : '이 날 계획 편집'), h('.btn-row', { style: { marginTop: '8px' } }, h('button.btn-sm', { onclick: () => addBlock(root, key, plan, day) }, '빠르게 종목 추가'), h('button.btn-sm.btn-primary', { onclick: () => go('/run/' + day.date) }, day.blocks.length ? (isToday ? '운동 시작' : '이 계획으로 오늘 운동') : '자유운동 시작'))));
     if (!day.blocks.length)
         body.hidden = false;
-    return h('.day', { class: (isToday ? 'today ' : '') + (!day.blocks.length ? 'rest' : '') }, header, body);
+    return h('.day', { class: (isToday ? 'today ' : '') + (!day.blocks.length ? 'rest' : '') }, header, body, conditioningRows(day.date));
 }
 function editWholeDay(root, key, plan, day, isToday) {
     const baseline = JSON.stringify(plan), active = draft()?.session?.plannedDate === day.date;
