@@ -8,6 +8,7 @@ import { renderExec } from './views/execTab.js';
 import { renderRun } from './views/run.js';
 import { renderHistory, renderSessionDetail } from './views/history.js';
 import { renderStats } from './views/stats.js';
+import { renderCondList, renderCondStart, renderCondBuilder, renderCondRun, renderCondRecord } from './views/conditioning.js';
 import { renderSettings } from './views/settings.js';
 export function go(path, { replace = false } = {}) {
     if (replace)
@@ -35,7 +36,7 @@ function navIcon(name) {
     }
     return svg;
 }
-const routes = [[/^\/plan(?:\/(long-term|today)(?:\/(new))?)?$/, renderPlanTab], [/^\/exec(?:\/(\d{4}-\d{2}-\d{2}))?$/, renderExec], [/^\/run\/(\d{4}-\d{2}-\d{2})$/, renderRun, true], [/^\/history$/, renderHistory], [/^\/session\/([\w-]+)$/, renderSessionDetail], [/^\/stats$/, renderStats], [/^\/settings$/, renderSettings]];
+const routes = [[/^\/plan(?:\/(long-term|today)(?:\/(new))?)?$/, renderPlanTab], [/^\/exec(?:\/(\d{4}-\d{2}-\d{2}))?$/, renderExec], [/^\/run\/(\d{4}-\d{2}-\d{2})$/, renderRun, true], [/^\/cond$/, renderCondList], [/^\/cond\/start\/([\w-]+)$/, renderCondStart], [/^\/cond\/(new|edit)(?:\/([\w-]+))?$/, renderCondBuilder], [/^\/cond\/run$/, renderCondRun, true], [/^\/cond\/record\/([\w-]+)$/, renderCondRecord], [/^\/history$/, renderHistory], [/^\/session\/([\w-]+)$/, renderSessionDetail], [/^\/stats$/, renderStats], [/^\/settings$/, renderSettings]];
 let cleanup = null, controller = null, generation = 0;
 async function route() {
     const epoch = ++generation;

@@ -1,17 +1,19 @@
 /** Actual records: manual entry never promotes a recommended weight into a completed set. */
 import { h, mount, pageHead, empty, modal, confirmSheet, toast, field, weightInput, numberInput } from '../ui.js';
-import { sessions, getSession, saveSession, deleteSession, settings, flush, customExercises } from '../store.js';
+import { conditioningRow } from './conditioning.js';
+import { conditioning, sessions, getSession, saveSession, deleteSession, settings, flush, customExercises } from '../store.js';
 import { sessionVolume, sessionSetCount } from '../runner.js';
 import { pickExercise } from './exercisePicker.js';
 import { fmtDate, comma, parseYmd, ymd, todayYmd, DOW_KO, groupBy, uid, finite, readWeightInput, fmtWeight } from '../util.js';
 import { LOAD_LABELS, isAssistanceExercise } from '../exercises.js';
 import { go } from '../app.js';
 let calendarDate = new Date();
+const recordPath = s => (s.plan ? '/cond/record/' : '/session/') + s.id;
 export function historySetBadge(set) { return set.done && !set.confirmed && set.confirmationSource === 'auto' ? '자동' : ''; }
 export function renderHistory(root) { draw(root); }
 function draw(root) {
-    const all = [...sessions()].sort((a, b) => b.startedAt - a.startedAt), byMonth = groupBy(all, s => s.date.slice(0, 7));
-    mount(root, pageHead('기록', `${all.length}회`, h('button.btn-sm', { onclick: () => addManualRecord() }, '기록 추가')), !all.length ? empty('첫 운동을 기록하면 여기에 쌓여요.') : calendarCard(root, all), ...[...byMonth].map(([month, list]) => h('.card', null, h('.card-head', null, h('h3', null, month.replace('-', '년 ') + '월'), h('small', null, `${list.length}회`)), ...list.map(s => sessionRow(s)))));
+    const all = [...sessions(), ...conditioning().records].sort((a, b) => b.startedAt - a.startedAt), byMonth = groupBy(all, s => s.date.slice(0, 7));
+    mount(root, pageHead('기록', `${all.length}회`, h('button.btn-sm', { onclick: () => addManualRecord() }, '기록 추가')), !all.length ? empty('첫 운동을 기록하면 여기에 쌓여요.') : calendarCard(root, all), ...[...byMonth].map(([month, list]) => h('.card', null, h('.card-head', null, h('h3', null, month.replace('-', '년 ') + '월'), h('small', null, `${list.length}회`)), ...list.map(s => s.plan ? conditioningRow(s) : sessionRow(s)))));
 }
 function calendarCard(root, all) {
     const y = calendarDate.getFullYear(), m = calendarDate.getMonth(), byDate = groupBy(all, s => s.date), cells = [];
@@ -21,10 +23,10 @@ function calendarCard(root, all) {
         const date = ymd(new Date(y, m, d)), list = byDate.get(date) || [];
         cells.push(h('button.cal-cell', { class: [list.length ? 'has' : '', date === todayYmd() ? 'today' : ''].join(' '), disabled: !list.length, 'aria-label': `${fmtDate(date)} · 운동 기록 ${list.length}개`, onclick: () => {
                 if (list.length === 1) {
-                    go('/session/' + list[0].id);
+                    go(recordPath(list[0]));
                     return;
                 }
-                modal(close => h('div', null, h('h3', null, fmtDate(date)), h('ul.picker', null, ...list.map(s => h('li', null, h('button', { onclick: () => { close(); go('/session/' + s.id); } }, s.title, h('small', null, `${sessionSetCount(s)}본세트`)))))));
+                modal(close => h('div', null, h('h3', null, fmtDate(date)), h('ul.picker', null, ...list.map(s => h('li', null, h('button', { onclick: () => { close(); go(recordPath(s)); } }, s.plan ? s.plan.name : s.title, h('small', null, s.plan ? '컨디셔닝' : `${sessionSetCount(s)}본세트`)))))));
             } }, String(d), list.length ? h('span.cal-dot', { 'aria-hidden': 'true' }) : null));
     }
     return h('.card', null, h('.card-head', null, h('button.btn-sm', { 'aria-label': '지난달', onclick: () => { calendarDate = new Date(y, m - 1, 1); draw(root); } }, '‹'), h('h3', null, `${y}년 ${m + 1}월`), h('button.btn-sm', { 'aria-label': '다음달', onclick: () => { calendarDate = new Date(y, m + 1, 1); draw(root); } }, '›')), h('.cal-grid', null, ...DOW_KO.map(w => h('div.cal-dow', null, w)), ...cells));

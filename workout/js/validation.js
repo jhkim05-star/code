@@ -1,6 +1,7 @@
 /** All imports are validated in a temporary copy before live state is replaced. */
 import { DEFAULT_SETTINGS, GROUP_IDS, LEGACY_WEEKLY_TARGETS } from './config.js';
 import { parseYmd, finite, uid, clone } from './util.js';
+import { validateConditioning } from './conditioning.js';
 import { EQUIPMENT, MACHINE_CATALOG, LOAD_BASES, isAssistanceExercise } from './exercises.js';
 const dangerous = new Set(['__proto__', 'constructor', 'prototype']);
 const providerCredential = /^(apiKey|proxyToken|openaiKey|anthropicKey|apiToken|openaiApiKey|anthropicApiKey|openaiProxyToken|clientToken)$/i;
@@ -374,6 +375,7 @@ export function validateData(raw, { legacy = false } = {}) {
     data.draft = data.draft == null ? null : clone(object(data.draft, '진행 중 운동'));
     if (data.draft)
         data.draft = validateDraft(data.draft, { legacy });
+    data.conditioning = validateConditioning(data.conditioning);
     return data;
 }
 /**

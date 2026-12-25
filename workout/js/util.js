@@ -39,6 +39,8 @@ export const todayYmd = () => ymd(new Date());
 export function navigationTab(path) {
     if (/^\/session(?:\/|$)/.test(path))
         return '/history';
+    if (/^\/cond(?:\/|$)/.test(path))
+        return path.startsWith('/cond/record/') ? '/history' : '/exec';
     return ['/plan', '/exec', '/history', '/stats', '/settings'].find(tab => path === tab || path.startsWith(tab + '/')) || null;
 }
 export function dayDistance(a, b = todayYmd()) {

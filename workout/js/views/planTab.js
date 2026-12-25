@@ -7,6 +7,7 @@ import { generatePlanWithAi, contextFingerprint } from '../ai.js';
 import { pickExercise } from './exercisePicker.js';
 import { showPlanPreview } from './planPreview.js';
 import { pickMachines, machineNames } from './machinePicker.js';
+import { conditioningCard } from './conditioning.js';
 import { renderTodayWorkout } from './todayWorkout.js';
 import { weekStartOf, ymd, parseYmd, DOW_KO, fmtWeight, readWeightInput, finite } from '../util.js';
 import { go } from '../app.js';
@@ -117,7 +118,7 @@ function renderPlanHome(root) {
             h('p.eyebrow', null, '오늘 운동'),
             h('h2', null, '오늘의 운동 만들기'),
             h('p.hint', null, '운동을 하나씩 고르고 본세트 무게와 세트 수만 정합니다. 휴식과 선택한 웜업은 자동으로 준비해요.'),
-            h('button.btn-block.btn-primary.btn-lg', { onclick: () => go('/plan/today') }, '오늘의 운동 만들기')));
+            h('button.btn-block.btn-primary.btn-lg', { onclick: () => go('/plan/today') }, '오늘의 운동 만들기')), conditioningCard());
 }
 function select(current, choices, onchange) { return h('select', { onchange: e => onchange(e.target.value) }, ...choices.map(([value, label]) => h('option', { value, selected: String(current) === String(value) }, label))); }
 function openAiSheet(weekStart, routeSignal) {
