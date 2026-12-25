@@ -5,11 +5,11 @@ export const COND_TYPES = {
     pace: { label: '목표 라운드', hint: '제한시간을 목표 라운드로 나눠, 매 라운드 시작을 알려줘요.' },
     amrap: { label: 'AMRAP', hint: '제한시간 동안 가능한 많은 라운드를 해요.' },
     fortime: { label: '포 타임', hint: '정한 라운드를 끝내는 데 걸린 시간을 재요.' },
-    cardio: { label: '유산소 기구', hint: '자전거·로잉 등 시간이나 거리로 하는 운동이에요.' },
+    cardio: { label: '유산소', hint: '러닝·자전거·로잉 등 시간이나 거리로 하는 운동이에요.' },
 };
 export const MOVE_UNITS = ['회', 'm', 'kcal', '초'];
 export const MOVE_SUGGESTIONS = ['싱글암 케틀벨 스윙', '케틀벨 스윙', '케틀벨 스내치', '케틀벨 클린 앤 저크', '고블릿 스쿼트', '풀업', '푸시업', '에어 스쿼트', '버피', '박스 점프', '월볼', '쓰러스터', '더블언더', '줄넘기', '싯업', '런지', '마운틴 클라이머', '덤벨 스내치', '달리기', '로잉머신', '실내자전거', '에어바이크'];
-export const MACHINES = ['실내자전거', '로잉머신', '트레드밀', '일립티컬', '스텝밀', '에어바이크', '스키에르그'];
+export const MACHINES = ['러닝', '실내자전거', '로잉머신', '트레드밀', '일립티컬', '스텝밀', '에어바이크', '스키에르그'];
 const MAX_OPEN_SEC = 6 * 3600;
 const move = (name, amount = null, unit = '회') => ({ name, amount, unit, weight: null });
 const base = { prepSec: 10, leadSec: 5, note: '', movements: [], sides: false, machine: '' };
@@ -20,6 +20,7 @@ export const COND_PRESETS = [
     { ...base, id: 'preset_tabata', name: '타바타 버피', type: 'interval', workSec: 20, restSec: 10, rounds: 8, movements: [move('버피')] },
     { ...base, id: 'preset_cindy', name: 'Cindy', type: 'pace', minutes: 20, rounds: 15, movements: [move('풀업', 5), move('푸시업', 10), move('에어 스쿼트', 15)] },
     { ...base, id: 'preset_cindy_amrap', name: 'Cindy (AMRAP)', type: 'amrap', minutes: 20, movements: [move('풀업', 5), move('푸시업', 10), move('에어 스쿼트', 15)] },
+    { ...base, id: 'preset_run', name: '러닝', type: 'cardio', machine: '러닝', minutes: 0, distanceM: 0 },
     { ...base, id: 'preset_bike', name: '실내자전거', type: 'cardio', machine: '실내자전거', minutes: 30, distanceM: 0 },
     { ...base, id: 'preset_row', name: '로잉머신', type: 'cardio', machine: '로잉머신', minutes: 20, distanceM: 0 },
     { ...base, id: 'preset_row_2k', name: '로잉 2,000m', type: 'cardio', machine: '로잉머신', minutes: 0, distanceM: 2000 },
@@ -88,7 +89,7 @@ export function validateRecord(raw) {
     const optional = { nullable: true };
     return {
         id: r.id == null ? uid('cond') : str(r.id, '기록 ID', 160, true), date: r.date, startedAt, endedAt: finite(r.endedAt, startedAt, 1e14, '종료 시각'),
-        plan: validateWorkout(r.plan), comment: str(r.comment, '메모', 20000),
+        plan: validateWorkout(r.plan), comment: str(r.comment, '메모', 20000), manual: r.manual === true,
         result: {
             status: x.status, seconds: finite(x.seconds, 0, 86400, '운동 시간', int),
             rounds: finite(x.rounds, 0, 1000, '완료 라운드', { nullable: true, integer: true }), extraReps: finite(x.extraReps, 0, 100000, '추가 횟수', { nullable: true, integer: true }),
@@ -293,6 +294,27 @@ export function planSummary(w) {
         return `${w.rounds}라운드 기록 재기${w.minutes ? ` · 제한 ${w.minutes}분` : ''}`;
     return [w.minutes ? `${w.minutes}분` : '', w.distanceM ? `${w.distanceM.toLocaleString('ko-KR')}m` : ''].filter(Boolean).join(' · ') || '시간 제한 없음';
 }
+/** Average pace in the unit people use for that activity; null until both time and distance are known. */
+export function paceOf(w, seconds, distanceM) {
+    if (w.type !== 'cardio' || !(seconds > 0) || !(distanceM > 0))
+        return null;
+    if (['러닝', '트레드밀'].includes(w.machine))
+        return { value: clock(seconds / distanceM * 1000), unit: '/km' };
+    if (['로잉머신', '스키에르그'].includes(w.machine))
+        return { value: clock(seconds / distanceM * 500), unit: '/500m' };
+    return { value: (distanceM / seconds * 3.6).toFixed(1), unit: 'km/h' };
+}
+/** A record typed in afterwards. Unknown results stay empty; only the planned length is prefilled. */
+export function manualRecord(plan) {
+    const w = validateWorkout(plan);
+    return { id: uid('cond'), plan: w, comment: '', manual: true, result: { status: 'completed', seconds: plannedSeconds(w), rounds: null, extraReps: null, distanceM: null, calories: null, watts: null, splits: [] } };
+}
+/** Manual times use local noon, like manual strength records. */
+export function completeManual(record, date) {
+    const startedAt = parseYmd(date).setHours(12, 0, 0, 0), { plan: w, result: x } = record;
+    const short = ['interval', 'fortime'].includes(w.type) && x.rounds != null && x.rounds < w.rounds;
+    return validateRecord({ ...record, date, startedAt, endedAt: startedAt + x.seconds * 1000, result: { ...x, status: short ? 'partial' : 'completed' } });
+}
 export function resultSummary(record) {
     const { plan: w, result: r } = record, parts = [];
     if (w.type === 'interval')
@@ -302,6 +324,9 @@ export function resultSummary(record) {
     parts.push(clock(r.seconds));
     if (r.distanceM)
         parts.push(`${(r.distanceM / 1000).toFixed(2)}km`);
+    const pace = paceOf(w, r.seconds, r.distanceM);
+    if (pace)
+        parts.push(`${pace.value}${pace.unit}`);
     if (r.calories)
         parts.push(`${Math.round(r.calories)}kcal`);
     if (r.status === 'partial')

@@ -140,7 +140,7 @@ test('plan and settings screens expose the simplified entry points and separate 
     assert.match(serviceWorker, /todayWorkout\.js/);
     assert.match(serviceWorker, /today-plan\.js/);
     assert.match(serviceWorker, /free-summary\.js/);
-    assert.match(serviceWorker, /workout-log-v26-conditioning/);
+    assert.match(serviceWorker, /workout-log-v27-running-log/);
 });
 
 test('every service worker core file exists in the workout app shell', async () => {
