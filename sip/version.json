@@ -1,5 +1,0 @@
-{
-  "version": "1.3.0",
-  "build": "sip-simple-journal-ux",
-  "aiDeployment": "requires-server-configuration"
-}
