@@ -13,7 +13,7 @@ export function historySetBadge(set) { return set.done && !set.confirmed && set.
 export function renderHistory(root) { draw(root); }
 function draw(root) {
     const all = [...sessions(), ...conditioning().records].sort((a, b) => b.startedAt - a.startedAt), byMonth = groupBy(all, s => s.date.slice(0, 7));
-    mount(root, pageHead('기록', `${all.length}회`, h('button.btn-sm', { onclick: () => addManualRecord() }, '기록 추가')), !all.length ? empty('첫 운동을 기록하면 여기에 쌓여요.') : calendarCard(root, all), ...[...byMonth].map(([month, list]) => h('.card', null, h('.card-head', null, h('h3', null, month.replace('-', '년 ') + '월'), h('small', null, `${list.length}회`)), ...list.map(s => s.plan ? conditioningRow(s) : sessionRow(s)))));
+    mount(root, pageHead('기록', `${all.length}회`, h('button.btn-sm', { onclick: () => chooseManualRecord() }, '기록 추가')), !all.length ? empty('첫 운동을 기록하면 여기에 쌓여요.') : calendarCard(root, all), ...[...byMonth].map(([month, list]) => h('.card', null, h('.card-head', null, h('h3', null, month.replace('-', '년 ') + '월'), h('small', null, `${list.length}회`)), ...list.map(s => s.plan ? conditioningRow(s) : sessionRow(s)))));
 }
 function calendarCard(root, all) {
     const y = calendarDate.getFullYear(), m = calendarDate.getMonth(), byDate = groupBy(all, s => s.date), cells = [];
@@ -32,6 +32,12 @@ function calendarCard(root, all) {
     return h('.card', null, h('.card-head', null, h('button.btn-sm', { 'aria-label': '지난달', onclick: () => { calendarDate = new Date(y, m - 1, 1); draw(root); } }, '‹'), h('h3', null, `${y}년 ${m + 1}월`), h('button.btn-sm', { 'aria-label': '다음달', onclick: () => { calendarDate = new Date(y, m + 1, 1); draw(root); } }, '›')), h('.cal-grid', null, ...DOW_KO.map(w => h('div.cal-dow', null, w)), ...cells));
 }
 function sessionRow(s) { return h('button.hrow', { onclick: () => go('/session/' + s.id) }, h('.hd', null, s.date.slice(5).replace('-', '/')), h('.hb', null, h('.ht', null, s.title), h('.hm', null, `${sessionSetCount(s)}본세트 · ${s.status === 'completed' ? '전체 실행 완료' : s.status === 'manual' ? '직접 기록' : s.status === 'legacy' ? '이전 기록' : '일부 진행'}`), h('.hm', null, s.entries.filter(e => e.sets.some(st => st.done)).map(e => e.name).slice(0, 4).join(' · ')))); }
+function chooseManualRecord() {
+    modal(close => h('div', null, h('h3', null, '어떤 운동을 기록할까요?'), h('.stack', null,
+        h('button.btn-lg', { onclick: () => { close(); go('/cond/log/preset_run'); } }, '러닝'),
+        h('button.btn-lg', { onclick: () => { close(); go('/cond/log'); } }, '컨디셔닝·유산소'),
+        h('button.btn-lg', { onclick: () => { close(); addManualRecord(); } }, '근력 운동'))));
+}
 function addManualRecord() {
     const chosen = [], list = h('div'), dateInput = h('input', { type: 'date', value: todayYmd(), max: todayYmd() }), titleInput = h('input', { type: 'text', maxLength: 300, placeholder: '비워두면 종목 이름 사용' });
     const paint = () => mount(list, ...chosen.map((row, i) => h('.card', null, h('.card-head', null, h('h3', null, row.ex.name), h('button.btn-sm', { 'aria-label': `${row.ex.name} 제거`, onclick: () => { chosen.splice(i, 1); paint(); } }, '삭제')), row.fields)));

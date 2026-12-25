@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COND_PRESETS, CondRunner, buildCues, buildTimeline, conditioningBests, setLabel, validateConditioning, validateWorkout } from '../js/conditioning.js';
+import { COND_PRESETS, CondRunner, buildCues, buildTimeline, completeManual, conditioningBests, manualRecord, paceOf, resultSummary, setLabel, validateConditioning, validateWorkout } from '../js/conditioning.js';
 import { validateData } from '../js/validation.js';
 import { emptyData } from '../js/config.js';
 const preset = id => structuredClone(COND_PRESETS.find(p => p.id === id));
@@ -80,4 +80,23 @@ test('old data gains an empty section; invalid workouts are rejected', () => {
 test('bests compare only the same workout and length', () => {
     const rec = (id, minutes, rounds) => ({ id, date: '2026-12-01', startedAt: 1, endedAt: 2, plan: validateWorkout({ ...preset('preset_cindy'), minutes }), result: { status: 'completed', seconds: 60, rounds, extraReps: null } });
     assert.deepEqual(conditioningBests([rec('a', 20, 12), rec('b', 20, 14), rec('c', 10, 8)]).map(r => r.id).sort(), ['b', 'c']);
+});
+test('running pace comes from time and distance; other machines keep their own unit', () => {
+    const run = preset('preset_run');
+    assert.deepEqual(paceOf(run, 1650, 5000), { value: '5:30', unit: '/km' });
+    assert.deepEqual(paceOf(run, 1799.9, 5000), { value: '6:00', unit: '/km' });
+    assert.equal(paceOf(run, 1650, null), null);
+    assert.equal(paceOf(run, 0, 5000), null);
+    assert.deepEqual(paceOf(preset('preset_row'), 480, 2000), { value: '2:00', unit: '/500m' });
+    assert.deepEqual(paceOf(preset('preset_bike'), 3600, 25000), { value: '25.0', unit: 'km/h' });
+});
+test('manual records keep the chosen date, survive validation and flag short workouts', () => {
+    const run = manualRecord(preset('preset_run'));
+    assert.equal(run.result.seconds, null);
+    Object.assign(run.result, { seconds: 1650, distanceM: 5000 });
+    const saved = validateConditioning({ records: [completeManual(run, '2026-12-20')] }).records[0];
+    assert.deepEqual([saved.date, saved.manual, saved.endedAt - saved.startedAt, resultSummary(saved)], ['2026-12-20', true, 1650000, '27:30 · 5.00km · 5:30/km']);
+    const swing = manualRecord(preset('preset_sa_swing'));
+    swing.result.rounds = 12;
+    assert.equal(completeManual(swing, '2026-12-20').result.status, 'partial');
 });
