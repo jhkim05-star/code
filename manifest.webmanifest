@@ -2,7 +2,7 @@
   "id": "./",
   "name": "jhkim05 앱 모음",
   "short_name": "앱 모음",
-  "description": "책꽂이, 운동일지, 하루살림, 하루 한 장, 잔의 기록, 규제업무 기록장",
+  "description": "책꽂이, 운동일지, 하루살림, 하루 한 장",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
