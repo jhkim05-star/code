@@ -1,5 +1,5 @@
 /** Versioned app-shell installation, network-first reads, and app-scoped cleanup only. */
-const CACHE = 'workout-log-v27-running-log';
+const CACHE = 'workout-log-v28-thruster';
 const PREFIX = 'workout-log-';
 const ROOT = new URL('./', self.location.href);
 const CORE = [

@@ -1,7 +1,7 @@
 /** Conditioning screens: list, start options, builder, timer, result and record detail. */
 import { h, mount, pageHead, field, stepper, switchRow, weightInput, numberInput, confirmSheet, toast, empty } from '../ui.js';
 import { conditioning, saveCondWorkout, deleteCondWorkout, saveCondActive, finishConditioning, saveCondRecord, deleteCondRecord, settings, storageStatus, flush } from '../store.js';
-import { COND_PRESETS, COND_TYPES, MOVE_UNITS, MOVE_SUGGESTIONS, MACHINES, CondRunner, validateWorkout, planSummary, resultSummary, setLabel, repsPerRound, plannedSeconds, isPreset, clock, paceOf, manualRecord, completeManual } from '../conditioning.js';
+import { COND_PRESETS, COND_TYPES, MOVE_UNITS, MOVE_SUGGESTIONS, MACHINES, CondRunner, validateWorkout, planSummary, resultSummary, setLabel, worksPerSet, repsPerRound, plannedSeconds, isPreset, clock, paceOf, manualRecord, completeManual } from '../conditioning.js';
 import { speak, beep, stopSpeaking, unlockAudio } from '../voice.js';
 import { fmtDate, todayYmd, parseYmd, fmtWeight, finite, readWeightInput } from '../util.js';
 import { go } from '../app.js';
@@ -164,7 +164,7 @@ export function renderCondBuilder(root, [mode, id]) {
     const source = id ? findWorkout(id) : null;
     if (id && !source)
         return missing(root);
-    const w = { prepSec: 10, leadSec: 5, note: '', machine: '', sides: false, movements: [], workSec: 30, restSec: 30, rounds: 10, minutes: 20, distanceM: 0, name: '', type: 'interval', ...structuredClone(source || {}) };
+    const w = { prepSec: 10, leadSec: 5, note: '', machine: '', sides: false, superset: false, movements: [], workSec: 30, restSec: 30, rounds: 10, minutes: 20, distanceM: 0, name: '', type: 'interval', ...structuredClone(source || {}) };
     if (mode === 'new') {
         delete w.id;
         if (source)
@@ -198,9 +198,10 @@ export function renderCondBuilder(root, [mode, id]) {
                     w.minutes = 20;
                 paint();
             } }, t.label))), h('p.hint', null, COND_TYPES[w.type].hint),
-                w.type === 'interval' ? switchRow('오른팔·왼팔 번갈아', '세트마다 팔을 바꾸고 어느 팔인지 알려줘요.', w.sides, v => { w.sides = v; if (v && w.rounds % 2) w.rounds++; paint(); }) : null),
+                w.type === 'interval' ? switchRow('슈퍼세트', '아래 동작을 모두 한 번씩 해야 한 세트로 세요. 동작 사이에도 쉬어요.', w.superset, v => { w.superset = v; if (v) w.sides = false; paint(); }) : null,
+                w.type === 'interval' && !w.superset ? switchRow('오른팔·왼팔 번갈아', '세트마다 팔을 바꾸고 어느 팔인지 알려줘요.', w.sides, v => { w.sides = v; if (v && w.rounds % 2) w.rounds++; paint(); }) : null),
             w.type === 'cardio' ? h('.card', null, field('종류', h('select', { onchange: e => { w.machine = e.target.value; } }, ...[...new Set(['', ...MACHINES, w.machine])].map(m => h('option', { value: m, selected: m === w.machine }, m || '종류 선택')))))
-                : h('.card', null, h('h3', null, w.type === 'interval' ? '동작 (여러 개면 세트마다 차례로)' : '한 라운드 동작'), ...w.movements.map(moveRow), h('button.btn-block', { onclick: () => { w.movements.push({ name: '', amount: null, unit: '회', weight: null }); paint(); body.querySelector('.cond-move:last-of-type input')?.focus(); } }, '＋ 동작 추가')),
+                : h('.card', null, h('h3', null, w.type === 'interval' ? w.superset ? '한 세트 동작 (차례로)' : '동작 (여러 개면 세트마다 차례로)' : '한 라운드 동작'), ...w.movements.map(moveRow), h('button.btn-block', { onclick: () => { w.movements.push({ name: '', amount: null, unit: '회', weight: null }); paint(); body.querySelector('.cond-move:last-of-type input')?.focus(); } }, '＋ 동작 추가')),
             h('.card', null, h('h3', null, '시간'), summary, ...timingFields(w, paintSummary)));
     }
     paint();
@@ -267,6 +268,7 @@ export function renderCondRun(root) {
         const { movement, side } = setLabel(w, i);
         return [side, movement.name, movement.weight != null ? fmtWeight(movement.weight, settings().unit) : ''].filter(Boolean).join(' · ');
     };
+    const setNumber = seg => Math.floor(seg.index / worksPerSet(w)) + 1;
     function sync() {
         if (!alive || r.finished)
             return;
@@ -274,12 +276,12 @@ export function renderCondRun(root) {
         view.dataset.kind = r.running ? seg.kind : 'paused';
         bar.style.width = `${r.openEnded ? 0 : r.elapsedMs / r.total * 100}%`;
         big.textContent = clock(seg.kind === 'open' && (r.openEnded || w.type === 'fortime') ? Math.floor(r.activeMs / 1000) : left);
-        const state = seg.kind === 'prep' ? '준비' : seg.kind === 'work' ? `${seg.index + 1} / ${w.rounds}세트` : seg.kind === 'rest' ? '휴식' : seg.kind === 'round' ? `${seg.index + 1} / ${w.rounds}라운드` : r.openEnded || w.type === 'fortime' ? '경과 시간' : '남은 시간';
+        const state = seg.kind === 'prep' ? '준비' : seg.kind === 'work' ? `${setNumber(seg)} / ${w.rounds}세트` : seg.kind === 'rest' ? '휴식' : seg.kind === 'round' ? `${seg.index + 1} / ${w.rounds}라운드` : r.openEnded || w.type === 'fortime' ? '경과 시간' : '남은 시간';
         phase.textContent = r.running ? state : `일시정지 · ${state}`;
         const text = seg.kind === 'work' ? setText(seg) : seg.kind === 'round' ? '다음 라운드 시작까지' : seg.kind === 'open' && w.machine ? w.machine : '';
         if (label.textContent !== text)
             label.textContent = text;
-        next.textContent = upcoming?.kind === 'work' ? `다음 · ${upcoming.index + 1}세트 ${setText(upcoming)}` : upcoming?.kind === 'rest' ? `다음 · 휴식 ${w.restSec}초` : '';
+        next.textContent = upcoming?.kind === 'work' ? `다음 · ${setNumber(upcoming)}세트 ${setText(upcoming)}` : upcoming?.kind === 'rest' ? `다음 · 휴식 ${w.restSec}초` : '';
         next.hidden = !next.textContent;
         total.textContent = r.openEnded ? '' : w.type === 'fortime' ? `제한시간 ${w.minutes}분` : `전체 남은 시간 ${clock(Math.ceil((r.total - Math.max(r.elapsedMs, r.prep)) / 1000))}`;
         if (tapped) {

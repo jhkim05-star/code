@@ -8,15 +8,18 @@ export const COND_TYPES = {
     cardio: { label: '유산소', hint: '러닝·자전거·로잉 등 시간이나 거리로 하는 운동이에요.' },
 };
 export const MOVE_UNITS = ['회', 'm', 'kcal', '초'];
-export const MOVE_SUGGESTIONS = ['싱글암 케틀벨 스윙', '케틀벨 스윙', '케틀벨 스내치', '케틀벨 클린 앤 저크', '고블릿 스쿼트', '풀업', '푸시업', '에어 스쿼트', '버피', '박스 점프', '월볼', '쓰러스터', '더블언더', '줄넘기', '싯업', '런지', '마운틴 클라이머', '덤벨 스내치', '달리기', '로잉머신', '실내자전거', '에어바이크'];
+export const MOVE_SUGGESTIONS = ['싱글암 케틀벨 스윙', '케틀벨 스윙', '케틀벨 스내치', '케틀벨 클린 앤 저크', '고블릿 스쿼트', '풀업', '푸시업', '1풀업 1푸시업', '에어 스쿼트', '버피', '박스 점프', '월볼', '쓰러스터', '더블언더', '줄넘기', '싯업', '런지', '마운틴 클라이머', '덤벨 스내치', '달리기', '로잉머신', '실내자전거', '에어바이크'];
 export const MACHINES = ['러닝', '실내자전거', '로잉머신', '트레드밀', '일립티컬', '스텝밀', '에어바이크', '스키에르그'];
 const MAX_OPEN_SEC = 6 * 3600;
 const move = (name, amount = null, unit = '회') => ({ name, amount, unit, weight: null });
-const base = { prepSec: 10, leadSec: 5, note: '', movements: [], sides: false, machine: '' };
+const base = { prepSec: 10, leadSec: 5, note: '', movements: [], sides: false, superset: false, machine: '' };
 export const COND_PRESETS = [
     { ...base, id: 'preset_sa_swing', name: '싱글암 케틀벨 스윙', type: 'interval', workSec: 30, restSec: 30, rounds: 20, sides: true, movements: [move('싱글암 케틀벨 스윙')] },
     { ...base, id: 'preset_sa_cj', name: '싱글암 클린 앤 저크', type: 'interval', workSec: 30, restSec: 30, rounds: 20, sides: true, movements: [move('케틀벨 클린 앤 저크')] },
     { ...base, id: 'preset_swing', name: '투핸드 케틀벨 스윙', type: 'interval', workSec: 30, restSec: 30, rounds: 10, movements: [move('케틀벨 스윙')] },
+    { ...base, id: 'preset_pp_thruster', name: '1풀업 1푸시업 + 쓰러스터', type: 'interval', workSec: 30, restSec: 30, rounds: 10, superset: true, note: '풀업 1회와 푸시업 1회를 번갈아 30초, 쉬고, 쓰러스터 30초, 쉬고가 한 세트예요.', movements: [move('1풀업 1푸시업'), move('쓰러스터')] },
+    { ...base, id: 'preset_thruster', name: '쓰러스터', type: 'interval', workSec: 30, restSec: 30, rounds: 10, movements: [move('쓰러스터')] },
+    { ...base, id: 'preset_pull_push', name: '1풀업 1푸시업', type: 'interval', workSec: 30, restSec: 30, rounds: 10, note: '풀업 1회와 푸시업 1회를 번갈아 반복해요.', movements: [move('1풀업 1푸시업')] },
     { ...base, id: 'preset_tabata', name: '타바타 버피', type: 'interval', workSec: 20, restSec: 10, rounds: 8, movements: [move('버피')] },
     { ...base, id: 'preset_cindy', name: 'Cindy', type: 'pace', minutes: 20, rounds: 15, movements: [move('풀업', 5), move('푸시업', 10), move('에어 스쿼트', 15)] },
     { ...base, id: 'preset_cindy_amrap', name: 'Cindy (AMRAP)', type: 'amrap', minutes: 20, movements: [move('풀업', 5), move('푸시업', 10), move('에어 스쿼트', 15)] },
@@ -53,7 +56,7 @@ export function validateWorkout(raw) {
         throw new Error('와드 방식이 올바르지 않습니다.');
     const w = {
         id: raw.id == null ? uid('wod') : str(raw.id, '와드 ID', 160, true), name: str(raw.name, '와드 이름', 100, true), type: raw.type,
-        note: str(raw.note, '메모', 2000), machine: str(raw.machine, '기구', 60), sides: raw.type === 'interval' && raw.sides === true,
+        note: str(raw.note, '메모', 2000), machine: str(raw.machine, '기구', 60), superset: raw.type === 'interval' && raw.superset === true, sides: raw.type === 'interval' && raw.sides === true && raw.superset !== true,
         prepSec: finite(raw.prepSec ?? 10, 0, 60, '시작 준비 시간', int), leadSec: finite(raw.leadSec ?? 5, 0, 30, '시작 전 알림', int),
         movements: list(raw.movements ?? [], '동작', 20).map(m => {
             plain(m, '동작');
@@ -114,6 +117,8 @@ export function validateConditioning(raw) {
     out.records.sort((a, b) => a.startedAt - b.startedAt);
     return out;
 }
+/** A superset runs every movement once per set; otherwise each work interval is one set. */
+export const worksPerSet = w => w.superset ? w.movements.length : 1;
 /** With sides, consecutive sets alternate right/left before moving to the next movement. */
 export function setLabel(w, index) {
     const m = w.movements[Math.floor(index / (w.sides ? 2 : 1)) % w.movements.length];
@@ -122,7 +127,7 @@ export function setLabel(w, index) {
 export function repsPerRound(w) { return w.movements.filter(m => m.unit === '회').reduce((n, m) => n + (m.amount || 0), 0); }
 export function plannedSeconds(w) {
     if (w.type === 'interval')
-        return w.rounds * w.workSec + (w.rounds - 1) * w.restSec;
+        return w.rounds * worksPerSet(w) * (w.workSec + w.restSec) - w.restSec;
     return w.minutes ? w.minutes * 60 : null;
 }
 /** Segments are in ms from the start button, including the preparation countdown. */
@@ -133,9 +138,10 @@ export function buildTimeline(w) {
     if (prep)
         add('prep', prep);
     if (w.type === 'interval') {
-        for (let i = 0; i < w.rounds; i++) {
+        const works = w.rounds * worksPerSet(w);
+        for (let i = 0; i < works; i++) {
             add('work', w.workSec * 1000, i);
-            if (w.restSec && i < w.rounds - 1)
+            if (w.restSec && i < works - 1)
                 add('rest', w.restSec * 1000, i);
         }
     }
@@ -212,7 +218,7 @@ export class CondRunner {
     get segment() { const t = this.elapsedMs; return this.segments.find(s => t < s.end) || this.segments.at(-1); }
     get next() { return this.segments[this.segments.indexOf(this.segment) + 1] || null; }
     get segmentLeftMs() { return Math.max(0, this.segment.end - this.elapsedMs); }
-    get completedSets() { const t = this.elapsedMs; return this.segments.filter(s => s.kind === 'work' && s.end <= t).length; }
+    get completedSets() { const t = this.elapsedMs; return Math.floor(this.segments.filter(s => s.kind === 'work' && s.end <= t).length / worksPerSet(this.plan)); }
     /** Rounds whose slot has fully passed in a paced workout. */
     get scheduledRounds() { const t = this.elapsedMs; return this.segments.filter(s => s.kind === 'round' && s.end <= t).length; }
     get completed() {
@@ -285,7 +291,7 @@ export function clock(sec) { const n = Math.max(0, Math.round(sec)), hour = Math
 const secText = s => s >= 60 && s % 60 === 0 ? `${s / 60}분` : s > 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`;
 export function planSummary(w) {
     if (w.type === 'interval')
-        return `${secText(w.workSec)} 운동 · ${w.restSec ? `${secText(w.restSec)} 휴식` : '휴식 없음'} · ${w.rounds}세트${w.sides ? ` (한 팔 ${w.rounds % 2 ? `${Math.ceil(w.rounds / 2)}/${Math.floor(w.rounds / 2)}` : w.rounds / 2}세트)` : ''}`;
+        return `${secText(w.workSec)} 운동 · ${w.restSec ? `${secText(w.restSec)} 휴식` : '휴식 없음'} · ${w.superset ? `슈퍼세트 ${w.movements.length}동작 × ` : ''}${w.rounds}세트${w.sides ? ` (한 팔 ${w.rounds % 2 ? `${Math.ceil(w.rounds / 2)}/${Math.floor(w.rounds / 2)}` : w.rounds / 2}세트)` : ''}`;
     if (w.type === 'pace')
         return `${w.minutes}분 · 목표 ${w.rounds}라운드 · 라운드당 ${secText(Math.round(w.minutes * 60 / w.rounds))}`;
     if (w.type === 'amrap')
