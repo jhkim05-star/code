@@ -100,3 +100,15 @@ test('manual records keep the chosen date, survive validation and flag short wor
     swing.result.rounds = 12;
     assert.equal(completeManual(swing, '2026-12-20').result.status, 'partial');
 });
+test('a superset counts one set only after every movement and rests between all of them', () => {
+    const w = validateWorkout({ ...preset('preset_pp_thruster'), rounds: 2 }), work = buildTimeline(w).segments.filter(s => s.kind === 'work');
+    assert.deepEqual(work.map(s => setLabel(w, s.index).movement.name), ['1풀업 1푸시업', '쓰러스터', '1풀업 1푸시업', '쓰러스터']);
+    assert.deepEqual(buildCues(w).filter(c => c.lead).map(c => c.text), ['5초 전, 1풀업 1푸시업', '5초 전, 쓰러스터', '5초 전, 1풀업 1푸시업', '5초 전, 쓰러스터']);
+    const { r, advance } = fixture(w);
+    advance(45_000);
+    assert.equal(r.completedSets, 0);
+    advance(60_000);
+    assert.equal(r.completedSets, 1);
+    advance(120_000);
+    assert.deepEqual([r.draftRecord().result.rounds, r.draftRecord().result.status, r.draftRecord().result.seconds], [2, 'completed', 210]);
+});
